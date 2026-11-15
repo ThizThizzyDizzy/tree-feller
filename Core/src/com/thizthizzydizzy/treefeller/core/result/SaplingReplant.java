@@ -51,20 +51,20 @@ public final class SaplingReplant{
         return false;
     }
     /** Original sites with outstanding block placement must settle before consuming saplings. */
-    public void hold(long pos){if(sites.contains(pos))settling.add(pos);}
-    public void release(long pos){settling.remove(pos);}
-    public void start(){
+    public synchronized void hold(long pos){if(sites.contains(pos))settling.add(pos);}
+    public synchronized void release(long pos){settling.remove(pos);}
+    public synchronized void start(){
         if(started||sites.isEmpty())return;
         started=true;
         // The initiating vanilla break must finish before a sapling replaces its target.
-        TreeFellerCore.connector.schedule(1,this::tick);
+        world.schedule(sites.get(0),1,this::tick);
     }
     private SaplingConfiguration matching(IItemConnector item){
         for(SaplingConfiguration sapling : saplings)if(item.matches(sapling.item))return sapling;
         return null;
     }
     /** Reserve only enough tree drops to fill outstanding sites; surplus keeps its usual destination. */
-    public void offer(long pos, List<IItemConnector> drops, boolean inventory){
+    public synchronized void offer(long pos, List<IItemConnector> drops, boolean inventory){
         if(expired||sites.isEmpty()||alwaysSpawn()||!Boolean.TRUE.equals(config.use_tree_saplings))return;
         for(IItemConnector item : drops){
             SaplingConfiguration sapling=matching(item);
@@ -79,17 +79,37 @@ public final class SaplingReplant{
             item.setCount(item.getCount()-count);
         }
     }
-    public void deliver(long pos,List<IItemConnector> drops,boolean inventory){
+    public synchronized void deliver(long pos,List<IItemConnector> drops,boolean inventory){
         offer(pos,drops,inventory);
         TreeFellerResult.deliverDrops(world,player,pos,drops,inventory);
     }
-    private void plant(long pos,IBlockDefinition block){
-        Map<PluginCompatibility,Object> previous=TreeFellerCompatibility.capture(compatibility,pos);
-        world.setBlock(pos,block);
-        TreeFellerCompatibility.addBlock(compatibility,pos,previous);
+    private boolean plant(long pos,IBlockDefinition block){
+        return world.call(pos,() -> {
+            if(!world.isAir(pos)||!soil(pos))return false;
+            Map<PluginCompatibility,Object> previous=TreeFellerCompatibility.capture(compatibility,pos);
+            world.setBlock(pos,block);
+            TreeFellerCompatibility.addBlock(compatibility,pos,previous);
+            return true;
+        });
+    }
+    private Reserved takeInventorySapling(long pos){
+        return player.call(() -> {
+            for(int slot=0;slot<player.inventorySize();slot++){
+                IItemConnector item=player.inventoryItem(slot);
+                if(item==null||item.getCount()<=0)continue;
+                SaplingConfiguration sapling=matching(item);
+                if(sapling==null)continue;
+                IItemConnector unit=item.copyForDrops(true,true);
+                unit.setCount(1);
+                item.setCount(item.getCount()-1);
+                player.setInventoryItem(slot,item);
+                return new Reserved(pos,unit,sapling,true,slot);
+            }
+            return null;
+        });
     }
     private boolean alwaysSpawn(){return Boolean.TRUE.equals(config.always_spawn_saplings);}
-    private void tick(){
+    private synchronized void tick(){
         age++;
         int timeout=config.sapling_timeout==null?50:Math.max(0,config.sapling_timeout);
         for(Iterator<Long> it=sites.iterator();it.hasNext();){
@@ -100,37 +120,34 @@ public final class SaplingReplant{
             if(alreadyPlanted){it.remove();continue;}
             if(!world.isAir(pos)||!soil(pos)){context.decision(DebugLevel.TRACE,pos,OverlayMark.REJECTED,"Planting blocked or soil changed, age="+age);continue;}
             if(alwaysSpawn()){
-                plant(pos,saplings[0].block);
+                if(!plant(pos,saplings[0].block))continue;
                 context.decision(DebugLevel.USER,pos,OverlayMark.REPLANT,"Spawned new sapling (always)");
                 it.remove();
                 continue;
             }
             if(!reserved.isEmpty()){
-                Reserved next=reserved.remove(0);
-                plant(pos,next.sapling.block);
+                Reserved next=reserved.get(0);
+                if(!plant(pos,next.sapling.block))continue;
+                reserved.remove(0);
                 context.decision(DebugLevel.USER,pos,OverlayMark.REPLANT,"Planted reserved tree sapling");
                 it.remove();
                 continue;
             }
             boolean planted=false;
-            if(Boolean.TRUE.equals(config.use_inventory_saplings)){
-                for(int slot=0;slot<player.inventorySize();slot++){
-                    IItemConnector item=player.inventoryItem(slot);
-                    if(item==null||item.getCount()<=0)continue;
-                    SaplingConfiguration sapling=matching(item);
-                    if(sapling==null)continue;
-                    plant(pos,sapling.block);
-                    context.decision(DebugLevel.USER,pos,OverlayMark.REPLANT,"Planted inventory sapling from slot "+slot);
-                    item.setCount(item.getCount()-1);
-                    player.setInventoryItem(slot,item);
-                    planted=true;
-                    break;
+            if(Boolean.TRUE.equals(config.use_inventory_saplings)&&player.canAccess()){
+                Reserved next=takeInventorySapling(pos);
+                if(next!=null){
+                    try{
+                        planted=plant(pos,next.sapling.block);
+                        if(planted)context.decision(DebugLevel.USER,pos,OverlayMark.REPLANT,"Planted inventory sapling from slot "+next.slot);
+                    }finally{
+                        if(!planted)TreeFellerResult.deliverDrops(world,player,pos,Collections.singletonList(next.item),true);
+                    }
                 }
             }
             if(!planted&&age>=timeout&&Boolean.TRUE.equals(config.spawn_saplings)){
-                plant(pos,saplings[0].block);
-                context.decision(DebugLevel.USER,pos,OverlayMark.REPLANT,"Spawned fallback sapling at timeout "+timeout);
-                planted=true;
+                planted=plant(pos,saplings[0].block);
+                if(planted)context.decision(DebugLevel.USER,pos,OverlayMark.REPLANT,"Spawned fallback sapling at timeout "+timeout);
             }
             if(planted)it.remove();
         }
@@ -141,12 +158,13 @@ public final class SaplingReplant{
             reserved.clear();
             sites.clear();
             settling.clear();
-        }else TreeFellerCore.connector.schedule(1,this::tick);
+        }else world.schedule(sites.get(0),1,this::tick);
     }
     private static final class Reserved{
-        final long pos;final IItemConnector item;final SaplingConfiguration sapling;final boolean inventory;
-        Reserved(long pos,IItemConnector item,SaplingConfiguration sapling,boolean inventory){
-            this.pos=pos;this.item=item;this.sapling=sapling;this.inventory=inventory;
+        final long pos;final IItemConnector item;final SaplingConfiguration sapling;final boolean inventory;final int slot;
+        Reserved(long pos,IItemConnector item,SaplingConfiguration sapling,boolean inventory){this(pos,item,sapling,inventory,-1);}
+        Reserved(long pos,IItemConnector item,SaplingConfiguration sapling,boolean inventory,int slot){
+            this.pos=pos;this.item=item;this.sapling=sapling;this.inventory=inventory;this.slot=slot;
         }
     }
 }

@@ -13,8 +13,9 @@ import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.Config;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigValue;
 public class TreeFellerCore{
     public static TreeFellerConnector connector;
-    public static TreeFellerConfiguration config;
+    public static volatile TreeFellerConfiguration config;
     public static void initialize(TreeFellerConnector connector){
+        com.thizthizzydizzy.treefeller.core.concurrent.RegionWork.open();
         TreeFellerCore.connector = connector;
         connector.log("Initializing Tree Feller...");
         connector.log("Loading config...");
@@ -24,7 +25,7 @@ public class TreeFellerCore{
         }
         connector.log("Initializing event listeners...");
         TreeFellerEvents.on(PlayerBreakBlockEvent.class, (event) -> {
-            TreeFellerTrigger.trigger(event.player, event.world, event.pos);
+            TreeFellerTrigger.trigger(event.player, event.world, event.pos,event.defer);
         });
         
         connector.log("Tree Feller initialization complete!");

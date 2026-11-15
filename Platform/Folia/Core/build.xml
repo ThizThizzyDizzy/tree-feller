@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="TreeFellerPlatformFoliaCore" default="jar" basedir=".">
+    <target name="dependencies">
+        <mkdir dir="../../../Libraries/Folia"/>
+        <get src="https://repo.papermc.io/repository/maven-public/dev/folia/folia-api/1.19.4-R0.1-SNAPSHOT/folia-api-1.19.4-R0.1-20230527.192927-40.jar"
+             dest="../../../Libraries/Folia/folia-api-1.19.4.jar" skipexisting="true"/>
+        <get src="https://repo.maven.apache.org/maven2/net/kyori/adventure-api/4.13.1/adventure-api-4.13.1.jar" dest="../../../Libraries/Folia/adventure-api-4.13.1.jar" skipexisting="true"/>
+        <get src="https://repo.maven.apache.org/maven2/net/kyori/adventure-key/4.13.1/adventure-key-4.13.1.jar" dest="../../../Libraries/Folia/adventure-key-4.13.1.jar" skipexisting="true"/>
+        <get src="https://repo.maven.apache.org/maven2/net/kyori/examination-api/1.3.0/examination-api-1.3.0.jar" dest="../../../Libraries/Folia/examination-api-1.3.0.jar" skipexisting="true"/>
+        <get src="https://repo.maven.apache.org/maven2/net/kyori/examination-string/1.3.0/examination-string-1.3.0.jar" dest="../../../Libraries/Folia/examination-string-1.3.0.jar" skipexisting="true"/>
+    </target>
+    <target name="jar" depends="dependencies">
+        <mkdir dir="build/classes"/>
+        <javac srcdir="src" destdir="build/classes" source="8" target="8" includeantruntime="false">
+            <classpath>
+                <pathelement location="../../../Core/dist/TreeFellerCore.jar"/>
+                <pathelement location="../../Bukkit/Version/V1_13/dist/TreeFellerPlatformBukkitVersionV1_13.jar"/>
+                <fileset dir="../Version" includes="*/dist/*.jar"/>
+                <fileset dir="../../../Libraries/Bukkit/1.8" includes="netty*.jar"/>
+                <fileset dir="../../../Libraries/Folia" includes="*.jar"/>
+                <pathelement location="../../Bukkit/Core/dist/TreeFellerPlatformBukkitCore.jar"/>
+                <fileset dir="../../../Libraries/Bukkit/1_19_R3" includes="*.jar"/>
+            </classpath>
+        </javac>
+        <mkdir dir="dist"/><jar destfile="dist/TreeFellerPlatformFoliaCore.jar" basedir="build/classes"/>
+    </target>
+    <target name="clean"><delete dir="build"/><delete dir="dist"/></target>
+</project>

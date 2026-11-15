@@ -11,7 +11,7 @@ public interface TreeFellerConnector{
     /** Location of the active configuration; serialization belongs to Core. */
     public Path configurationPath();
     public void log(String text);
-    /** Execute on the server thread after the given number of game ticks. */
+    /** Execute on the global server scheduler; use world/entity connectors for owned state. */
     public void schedule(int delayTicks, Runnable action);
     public TreeFellerConfiguration loadConfig(Function<Path, TreeFellerConfiguration> defaultLoader);
     public Class<? extends ISpecialConfigObject> mapBlockDefinitionClass(Config rawConfig, String key, ConfigValue value);

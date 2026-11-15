@@ -68,6 +68,7 @@ public class BukkitBlockDataConnectorV1_13 implements BukkitBlockDataConnector{
     private static final class Snapshot implements com.thizthizzydizzy.treefeller.core.connector.world.BlockSnapshot{
         final BlockData data;
         Snapshot(BlockData data){this.data=data.clone();}
+        @Override public boolean matches(com.thizthizzydizzy.treefeller.core.connector.world.BlockSnapshot actual){return actual instanceof Snapshot&&matchesCapturedData(data,((Snapshot)actual).data);}
         @Override public BlockAxis axis(){return data instanceof Orientable?BlockAxis.valueOf(((Orientable)data).getAxis().name()):null;}
         @Override public Snapshot withAxis(BlockAxis axis){
             BlockData copy=data.clone();
@@ -75,6 +76,14 @@ public class BukkitBlockDataConnectorV1_13 implements BukkitBlockDataConnector{
             return new Snapshot(copy);
         }
     }
+    /** Leaf distance can change after the initiating vanilla break without changing the selected leaf. */
+    public static boolean matchesCapturedData(BlockData expected,BlockData actual){
+        if(expected instanceof Leaves&&actual instanceof Leaves){
+            expected=expected.clone();((Leaves)expected).setDistance(((Leaves)actual).getDistance());
+        }
+        return expected.equals(actual);
+    }
+    public static com.thizthizzydizzy.treefeller.core.connector.world.BlockSnapshot snapshotData(BlockData data){return new Snapshot(data);}
     @Override public com.thizthizzydizzy.treefeller.core.connector.world.BlockSnapshot snapshot(Block block){return new Snapshot(block.getBlockData());}
     @Override public void place(Block block,com.thizthizzydizzy.treefeller.core.connector.world.BlockSnapshot data){block.setBlockData(((Snapshot)data).data,false);}
     @Override public org.bukkit.entity.FallingBlock spawn(Location location,com.thizthizzydizzy.treefeller.core.connector.world.BlockSnapshot data){

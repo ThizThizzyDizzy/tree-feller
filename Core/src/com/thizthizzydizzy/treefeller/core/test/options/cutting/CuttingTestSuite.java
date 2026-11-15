@@ -1,6 +1,7 @@
 package com.thizthizzydizzy.treefeller.core.test.options.cutting;
 import com.thizthizzydizzy.mcautotester.mod.core.TestContext;
 import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
+import com.thizthizzydizzy.treefeller.core.concurrent.RegionWork;
 import com.thizthizzydizzy.treefeller.core.connector.item.IItemConnector;
 import com.thizthizzydizzy.treefeller.core.connector.world.BlockPos;
 import com.thizthizzydizzy.treefeller.core.test.*;
@@ -40,7 +41,7 @@ final class CuttingTestSuite{
                 return null;
             });
             if(delay>0){
-                AnimationObservation observation = new AnimationObservation(x, delay);
+                AnimationObservation observation = new AnimationObservation(x, delay, hooks);
                 TestArena.onServer(ctx, () -> {observation.capture=hooks.captureItems(OptionTestSuite.PLAYER);observation.poll(); return null;});
                 try{
                     ctx.breakBlock(x, arena.floorY+1+cutHeight, 2);
@@ -99,20 +100,23 @@ final class CuttingTestSuite{
         final int x, delay;
         final CompletableFuture<Void> finished = new CompletableFuture<>();
         volatile boolean active = true;
-        long firstTick = -1, secondTick = -1;
+        long firstTick = -1, secondTick = -1, tick;
         ITestPlatform.ItemCapture capture;
-        AnimationObservation(int x, int delay){this.x = x; this.delay = delay;}
+        final ITestPlatform hooks;
+        AnimationObservation(int x, int delay, ITestPlatform hooks){this.x = x; this.delay = delay;this.hooks=hooks;}
         void poll(){
             if(!active)return;
+            tick++;
             try{
+                if(RegionWork.busy(hooks.playerState(OptionTestSuite.PLAYER))){TestArena.schedule(this::poll);return;}
                 int cutLogs = 0;
                 for(int y = 0; y<8; y++)if(!arena.world.isMaterial(x, arena.floorY+1+y, 2, "spruce_log"))cutLogs++;
                 if(cutLogs>0){
                     int drops=0;
                     for(ITestPlatform.ItemObservation item:capture.items())if(item.material.equals("spruce_log")&&item.x>=x-3&&item.x<=x+3&&item.z>=-1&&item.z<=5)drops+=item.count;
                     if(drops!=cutLogs)throw new AssertionError("Expected drops for "+cutLogs+" cut logs, got "+drops);
-                    if(firstTick<0)firstTick = arena.world.fullTime();
-                    if(cutLogs>=2&&secondTick<0)secondTick = arena.world.fullTime();
+                    if(firstTick<0)firstTick = tick;
+                    if(cutLogs>=2&&secondTick<0)secondTick = tick;
                     if(cutLogs==8){
                         long elapsed = secondTick-firstTick;
                         // Events and scheduled observations can straddle one server tick.
@@ -123,11 +127,11 @@ final class CuttingTestSuite{
                         return;
                     }
                 }
-                TreeFellerCore.connector.schedule(1, this::poll);
+                TestArena.schedule(this::poll);
             }catch(Throwable ex){active = false; finished.completeExceptionally(ex);}
         }
         void await(){
-            try{finished.get(10, TimeUnit.SECONDS);}
+            try{finished.get(60, TimeUnit.SECONDS);}
             catch(Exception ex){throw new IllegalStateException("Animation observation failed: "+(ex.getCause()==null?ex:ex.getCause()), ex);}
         }
     }

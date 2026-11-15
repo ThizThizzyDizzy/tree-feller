@@ -40,7 +40,7 @@ import org.bukkit.entity.Player;
 public class BukkitConnector implements TreeFellerConnector{
     @Override
     public void schedule(int delayTicks, Runnable action){
-        Bukkit.getScheduler().runTaskLater(treefeller, action, delayTicks);
+        treefeller.scheduling.global(delayTicks,action);
     }
 
     private final TreeFellerBukkit treefeller;

@@ -56,6 +56,8 @@ public final class OptionTestSuite{
             world.setMobSpawning(false);
             return previous;
         });
+        FoliaTestSequences.Hooks folia=platform.folia();
+        Runnable restoreTicks=folia==null?() -> {}:TestArena.onServer(ctx,folia::freezeRandomTicks);
         try{
             prepare.run(ctx, platform);
             for(Map.Entry<String, Scenario> entry : selected.entrySet())run(ctx, platform, entry.getKey(), entry.getValue());
@@ -63,7 +65,7 @@ public final class OptionTestSuite{
             finish.run(ctx, platform);
         }finally{
             try{cleanup.run(ctx, platform);}
-            finally{TestArena.onServer(ctx,() -> {world.setMobSpawning(mobSpawning);return null;});}
+            finally{TestArena.onServer(ctx,() -> {restoreTicks.run();world.setMobSpawning(mobSpawning);return null;});}
         }
     }
     private void run(TestContext ctx, ITestPlatform platform, String scenarioName, Scenario scenario){

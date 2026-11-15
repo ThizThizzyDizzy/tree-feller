@@ -1,4 +1,5 @@
 package com.thizthizzydizzy.treefeller.core.compatibility;
+import java.util.concurrent.ConcurrentHashMap;
 import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
 import com.thizthizzydizzy.treefeller.core.config.structure.*;
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
@@ -7,7 +8,7 @@ import java.util.function.*;
 /** Core owns compatibility enablement, error isolation and per-fell lifecycle. */
 public final class TreeFellerCompatibility{
     private static final Map<String,PluginCompatibility> hooks=new LinkedHashMap<>();
-    private static final Set<String> initialized=new HashSet<>();
+    private static final Set<String> initialized=ConcurrentHashMap.newKeySet();
     private TreeFellerCompatibility(){}
     public static PluginCompatibility hook(String id){
         PluginCompatibility hook=hooks.get(id);
@@ -65,31 +66,31 @@ public final class TreeFellerCompatibility{
         com.thizthizzydizzy.treefeller.core.debug.DebuggerContext debug=com.thizthizzydizzy.treefeller.core.debug.TreeFellerDebugger.begin(
             com.thizthizzydizzy.treefeller.core.debug.DebugPhase.CRITERIA,context.player,context.world);
         visit(hook -> {
-            if(!hook.requirements(context))allowed[0]=false;
+            if(!context.player.call(() -> hook.requirements(context)))allowed[0]=false;
             if(hook.id().equals("mmocore"))for(Map.Entry<String,Integer> requirement:settings(context).mmocore_required_profession_level.entrySet())
-                if(hook.professionLevel(context,requirement.getKey())<requirement.getValue()){
+                if(context.player.call(() -> hook.professionLevel(context,requirement.getKey()))<requirement.getValue()){
                     debug.fail("MMOCore requires "+requirement.getKey()+" level "+requirement.getValue());allowed[0]=false;
                 }
-            for(com.thizthizzydizzy.treefeller.core.detection.TreeNode node:context.nodes)if(!hook.canBreak(context,node.pos)){
+            for(com.thizthizzydizzy.treefeller.core.detection.TreeNode node:context.nodes)if(!context.world.call(node.pos,() -> hook.canBreak(context,node.pos))){
                 debug.at(node.pos);debug.fail(hook.id()+" protects block "+com.thizthizzydizzy.treefeller.core.debug.DebuggerContext.position(node.pos));allowed[0]=false;break;
             }
         });
         return allowed[0];
     }
-    public static void fell(CompatibilityContext context){visit(hook -> {hook.fell(context);award(hook,context,"tree");});}
+    public static void fell(CompatibilityContext context){visit(hook -> context.player.call(() -> {hook.fell(context);award(hook,context,"tree");return null;}));}
     public static double breakBlock(CompatibilityContext context,long pos){double[] multiplier={1};visit(hook -> {
-        multiplier[0]*=hook.breakBlock(context,pos);
-        if(hook.id().equals("mcmmo")&&Boolean.TRUE.equals(settings(context).mcmmo_double_drops))multiplier[0]*=hook.bonusDrops(context,pos);
-        if(hook.id().equals("mmocore")&&Boolean.TRUE.equals(settings(context).mmocore_emulate_regen))hook.regenerate(context,pos);
+        multiplier[0]*=context.world.call(pos,() -> hook.breakBlock(context,pos));
+        if(hook.id().equals("mcmmo")&&Boolean.TRUE.equals(settings(context).mcmmo_double_drops))multiplier[0]*=context.world.call(pos,() -> hook.bonusDrops(context,pos));
+        if(hook.id().equals("mmocore")&&Boolean.TRUE.equals(settings(context).mmocore_emulate_regen))context.world.call(pos,() -> {hook.regenerate(context,pos);return null;});
         com.thizthizzydizzy.treefeller.core.detection.TreeNodeType type=context.type(pos);
         if(type==com.thizthizzydizzy.treefeller.core.detection.TreeNodeType.TRUNK)award(hook,context,"trunk");
         if(type==com.thizthizzydizzy.treefeller.core.detection.TreeNodeType.LEAVES)award(hook,context,hook.id().equals("ecojobs")?"leaf":"leaves");
     });return multiplier[0];}
-    public static void removeBlock(CompatibilityContext context,long pos){visit(hook -> hook.removeBlock(context,pos));}
+    public static void removeBlock(CompatibilityContext context,long pos){visit(hook -> context.world.call(pos,() -> {hook.removeBlock(context,pos);return null;}));}
     public static Map<PluginCompatibility,Object> capture(CompatibilityContext context,long pos){
-        Map<PluginCompatibility,Object> states=new LinkedHashMap<>();visit(hook -> states.put(hook,hook.capture(context.world,pos)));return states;
+        Map<PluginCompatibility,Object> states=new LinkedHashMap<>();visit(hook -> states.put(hook,context.world.call(pos,() -> hook.capture(context.world,pos))));return states;
     }
-    public static void addBlock(CompatibilityContext context,long pos,Map<PluginCompatibility,Object> states){states.forEach((hook,state) -> {try{hook.addBlock(context,pos,state);}catch(RuntimeException|LinkageError ex){failure(hook,ex);}});}
+    public static void addBlock(CompatibilityContext context,long pos,Map<PluginCompatibility,Object> states){states.forEach((hook,state) -> {try{context.world.call(pos,() -> {hook.addBlock(context,pos,state);return null;});}catch(RuntimeException|LinkageError ex){failure(hook,ex);}});}
     public static void dropItem(IPlayerConnector player,Object item){visit(hook -> hook.dropItem(player,item));}
     private static void award(PluginCompatibility hook,CompatibilityContext context,String kind){
         BukkitCompatibilityConfiguration config=settings(context);
@@ -108,23 +109,25 @@ public final class TreeFellerCompatibility{
             if(!Double.isFinite(amount)||amount<=0)continue;
             if(id.equals("mmocore"))amount=Math.floor(amount)+(Math.random()<amount-Math.floor(amount)?1:0);
             if(id.equals("auraskills")||id.equals("aureliumskills"))queue(hook,context,entry.getKey(),amount,apply);
-            else hook.experience(context,entry.getKey(),amount,apply);
+            else{final double awarded=amount;context.player.execute(() -> hook.experience(context,entry.getKey(),awarded,apply));}
         }
     }
-    private static final Map<ExperienceKey,Map<String,Double>> pending=new LinkedHashMap<>();
-    private static boolean pendingTask;
+    private static final Map<ExperienceKey,Map<String,Double>> pending=new ConcurrentHashMap<>();
     private static void queue(PluginCompatibility hook,CompatibilityContext context,String skill,double amount,boolean apply){
         ExperienceKey key=new ExperienceKey(hook,context,apply);
-        pending.computeIfAbsent(key,k -> new LinkedHashMap<>()).merge(skill,amount,Double::sum);
-        if(!pendingTask){
-            pendingTask=true;
-            int delay=Boolean.TRUE.equals(TreeFellerConfiguration.getCombinedCuttingConfiguration(context.detected.tree,context.detected.tool).cutting_animation)?10:1;
-            TreeFellerCore.connector.schedule(delay,() -> {
-                pendingTask=false;
-                Map<ExperienceKey,Map<String,Double>> batch=new LinkedHashMap<>(pending);pending.clear();
-                batch.forEach((k,values) -> values.forEach((name,xp) -> {try{k.hook.experience(k.context,name,xp,k.apply);}catch(RuntimeException|LinkageError ex){failure(k.hook,ex);}}));
-            });
-        }
+        pending.compute(key,(k,current) -> {
+            Map<String,Double> values=current;
+            if(values==null){
+                values=new LinkedHashMap<>();
+                int delay=Boolean.TRUE.equals(TreeFellerConfiguration.getCombinedCuttingConfiguration(context.detected.tree,context.detected.tool).cutting_animation)?10:1;
+                context.player.schedule(delay,() -> {
+                    Map<String,Double> batch=pending.remove(key);
+                    if(batch!=null)batch.forEach((name,xp) -> {try{hook.experience(context,name,xp,apply);}catch(RuntimeException|LinkageError ex){failure(hook,ex);}});
+                });
+            }
+            values.merge(skill,amount,Double::sum);
+            return values;
+        });
     }
     private static final class ExperienceKey{
         final PluginCompatibility hook;final CompatibilityContext context;final boolean apply;
@@ -132,5 +135,5 @@ public final class TreeFellerCompatibility{
         @Override public int hashCode(){return Objects.hash(hook,context.player,apply);}
         @Override public boolean equals(Object other){if(!(other instanceof ExperienceKey))return false;ExperienceKey k=(ExperienceKey)other;return hook==k.hook&&Objects.equals(context.player,k.context.player)&&apply==k.apply;}
     }
-    public static void close(){pending.clear();pendingTask=false;hooks.values().forEach(PluginCompatibility::close);hooks.clear();initialized.clear();}
+    public static void close(){pending.clear();hooks.values().forEach(PluginCompatibility::close);hooks.clear();initialized.clear();}
 }

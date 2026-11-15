@@ -3,6 +3,8 @@
 - All logic, including MCAutoTester tests, belongs in Core. Platform modules are for integration hooks only.
 - Only Bukkit is implemented currently. Leave other platforms unimplemented without explicit guards.
 - Ask about unresolved design assumptions; reuse decisions the user has already made.
+- Follow existing repository patterns for version compatibility; prefer version connectors over reflection trees.
+- Prefer imports over fully qualified class names unless fully qualified names are actually needed.
 
 ## Testing policy
 
@@ -30,6 +32,10 @@ Ephemeral tests are allowed to verify implementation, but must be removed once t
 - Assert the actual outcome, including what should remain after a refused action. Keep setup, actions, assertions, and cleanup in Core; platform code only translates integration hooks.
 
 ## Development testing
+
+Run all tests on the remote configured in `test/mcautotester/local.env`.
+Never fall back to local testing, even if the remote is unavailable.
+Local builds and static checks are allowed.
 
 Run `./test/mcautotester/run.sh` from the repository root to build TreeFeller and run
 the script's default tests through MCAutoTester with an automated client and recording.

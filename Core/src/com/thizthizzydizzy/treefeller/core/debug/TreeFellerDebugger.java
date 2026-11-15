@@ -1,4 +1,6 @@
 package com.thizthizzydizzy.treefeller.core.debug;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ConcurrentHashMap;
 import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
 import com.thizthizzydizzy.treefeller.core.connector.world.IWorldConnector;
@@ -7,8 +9,8 @@ import java.util.function.Consumer;
 /** Server-thread diagnostics. Recorded steps never retain live tree nodes or block snapshots. */
 public class TreeFellerDebugger{
     public static final Object ADMIN_BROADCAST = new Object();
-    private static final Map<IPlayerConnector, Session> sessions = new HashMap<>();
-    private static final List<Consumer<Output>> observers = new ArrayList<>();
+    private static final Map<IPlayerConnector, Session> sessions = new ConcurrentHashMap<>();
+    private static final List<Consumer<Output>> observers = new CopyOnWriteArrayList<>();
     public static final class Output{
         public final IPlayerConnector player;
         public final DebugPhase phase;
@@ -61,7 +63,7 @@ public class TreeFellerDebugger{
     private static void scheduleOverlay(IPlayerConnector player,Session session){
         if(session.overlayScheduled)return;
         session.overlayScheduled=true;
-        TreeFellerCore.connector.schedule(1,() -> {
+        player.schedule(1,() -> {
             session.overlayScheduled=false;
             if(sessions.get(player)!=session)return;
             session.age++;
@@ -83,6 +85,7 @@ public class TreeFellerDebugger{
         });
     }
     private static void dispatch(IPlayerConnector player,DebugPhase phase,DebugLayer layer,Runnable output){
+        if(!player.ownsThread()){player.schedule(1,() -> dispatch(player,phase,layer,output));return;}
         if(!TreeFellerCore.config.debug.step_through){output.run();return;}
         Session session=sessions.computeIfAbsent(player,k -> new Session());
         if(session.steps.size()<Math.max(1,TreeFellerCore.config.debug.step_limit)){

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="TreeFellerPlatformFoliaVersionV1_21_R7" default="jar" basedir=".">
+    <path id="native.classpath"><fileset dir="../../../../Libraries/Bukkit/1_21_R7" includes="*.jar"/></path>
+    <target name="jar">
+        <mkdir dir="build/stubs"/><mkdir dir="build/classes"/>
+        <javac srcdir="stubs/src" destdir="build/stubs" source="8" target="8" includeantruntime="false"><classpath refid="native.classpath"/></javac>
+        <javac srcdir="src" destdir="build/classes" source="8" target="8" includeantruntime="false">
+            <classpath><pathelement location="build/stubs"/><path refid="native.classpath"/></classpath>
+        </javac>
+        <mkdir dir="dist"/><jar destfile="dist/TreeFellerPlatformFoliaVersionV1_21_R7.jar" basedir="build/classes"/>
+    </target>
+    <target name="clean"><delete dir="build"/><delete dir="dist"/></target>
+</project>

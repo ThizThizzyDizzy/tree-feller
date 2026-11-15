@@ -1,5 +1,6 @@
 package com.thizthizzydizzy.treefeller.core.breaking;
 import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
+import com.thizthizzydizzy.treefeller.core.concurrent.RegionWork;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeFellerConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.section.BreakingConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.section.ResultConfiguration;
@@ -52,9 +53,11 @@ public class TreeFellerBreaking{
         private final ResultConfiguration resultConfig;
         private final DebuggerContext context;
         private final Map<Long, BlockPlan> plans=new LinkedHashMap<>();
+        private final Set<Long> landedBlocks=new HashSet<>();
         private final List<BlockPlan> naturalPending=new ArrayList<>();
         private final SaplingReplant replant;
         private final long origin;
+        private final long initiatingEvent;
         private final com.thizthizzydizzy.treefeller.core.result.TreeFellerEffects effects;
         private final int lowest;
         private final FallVector direction;
@@ -68,6 +71,8 @@ public class TreeFellerBreaking{
             compatibility=new CompatibilityContext(world,player,tool,detected,nodes);
             sendEvents=Boolean.TRUE.equals(TreeFellerConfiguration.getCombinedBukkitConfiguration(detected.tree,detected.tool).send_block_break_events);
             origin=detected.detected.root.pos;
+            RegionWork.Job job=RegionWork.current();
+            initiatingEvent=job!=null&&job.original!=null?job.origin:origin;
             effects=new com.thizthizzydizzy.treefeller.core.result.TreeFellerEffects(world,player,origin,nodes,tool,resultConfig.effects);
             lowest=nodes.stream().filter(n -> n.type==TreeNodeType.TRUNK).mapToInt(n -> BlockPos.getY(n.pos)).min().orElse(BlockPos.getY(origin));
             remaining=nodes.size();
@@ -99,18 +104,20 @@ public class TreeFellerBreaking{
             for(BlockPlan plan : plans.values())if(plan.natural||plan.landing==Landing.PLACE)replant.hold(plan.node.pos);
         }
         public void toolEffects(boolean broken){effects.tool(broken);}
-        public BreakingResult apply(List<TreeNode> nodes){
+        public synchronized BreakingResult apply(List<TreeNode> nodes){
             Map<Long,List<IItemConnector>> immediate=new LinkedHashMap<>();
             List<BlockPlan> selected=new ArrayList<>();
             for(TreeNode node : nodes){
                 BlockPlan plan=plans.remove(node.pos);
                 if(plan==null)throw new IllegalStateException("Block processed twice");
                 remaining--;
-                if(sendEvents&&node.pos!=origin&&!world.sendBlockBreakEvent(node.pos,player)){
-                    replant.release(node.pos);
-                    if(plan.conversion==null&&plan.natural&&plan.entity&&plan.landing==Landing.PLACE){naturalEntities--;settleNatural();}
+                if(sendEvents&&node.pos!=initiatingEvent&&!world.sendBlockBreakEvent(node.pos,player)){
+                    skipped(plan);
                     context.decision(DebugLevel.DETAIL,node.pos,OverlayMark.RETAINED,"Cancelled Bukkit block break event");
                     continue;
+                }
+                if(!world.isUnchanged(node.pos,plan.data)){
+                    skipped(plan);context.decision(DebugLevel.DETAIL,node.pos,OverlayMark.RETAINED,"Block changed during deferred felling");continue;
                 }
                 selected.add(plan);
                 boolean removed=plan.conversion!=null||plan.natural||plan.landing==Landing.PLACE;
@@ -121,10 +128,13 @@ public class TreeFellerBreaking{
                     TreeFellerResult.multiplyDrops(plan.drops,multiplier);
                 }
                 java.util.Map<PluginCompatibility,Object> previous=plan.conversion==null?null:TreeFellerCompatibility.capture(compatibility,node.pos);
-                world.removeBlock(node.pos);
+                if(!world.removeBlock(node.pos,plan.data)){
+                    selected.remove(plan);skipped(plan);
+                    context.decision(DebugLevel.DETAIL,node.pos,OverlayMark.RETAINED,"Block changed during deferred felling");continue;
+                }
                 if(plan.conversion!=null){
                     // Vanilla completes the initiating break after MONITOR listeners.
-                    TreeFellerCore.connector.schedule(1,() -> {
+                    world.schedule(origin,1,() -> {
                         // NBT-only conversions need the captured source data to merge into.
                         world.setBlock(node.pos,plan.data);
                         world.setBlock(node.pos,plan.conversion);
@@ -139,7 +149,7 @@ public class TreeFellerBreaking{
                 if(plan.entity){
                     int delay=config.fall_delay==null?0:Math.max(0,config.fall_delay);
                     spawn(plan,delay>0);
-                    if(delay>0)TreeFellerCore.connector.schedule(delay,() -> {
+                    if(delay>0)plan.handle.schedule(delay,() -> {
                         if(!plan.done){plan.held=false;plan.handle.release(plan.velocity);}
                     });
                 }else if(plan.natural||plan.landing==Landing.PLACE){naturalPending.add(plan);}
@@ -155,14 +165,36 @@ public class TreeFellerBreaking{
                 naturalPending.clear();
                 // The original vanilla break finishes after this callback; do not let it
                 // delete a block that has already been placed back at the cut position.
-                TreeFellerCore.connector.schedule(1,() -> {
-                    for(BlockPlan plan : settled)finish(plan,plan.natural?naturalTarget(plan):plan.node.pos,false,0);
+                world.schedule(origin,1,() -> {
+                    for(BlockPlan plan : settled)settle(plan);
                 });
             }
             replant.start();
             context.user("Processed "+nodes.size()+" blocks");
             for(BlockPlan plan : selected)context.mark(DebugLevel.USER,plan.node.pos,plan.conversion==null?OverlayMark.REMOVED:OverlayMark.CONVERTED);
             return new BreakingResult(selected.stream().map(p -> p.node).collect(java.util.stream.Collectors.toList()),immediate);
+        }
+        private void skipped(BlockPlan plan){
+            replant.release(plan.node.pos);
+            if(plan.conversion==null&&plan.natural&&plan.entity&&plan.landing==Landing.PLACE){naturalEntities--;settleNatural();}
+        }
+        private void settle(BlockPlan plan){
+            if(world.requiresCoordination()&&RegionWork.current()==null){world.coordinate(player,() -> settle(plan));return;}
+            long target=plan.natural?naturalTarget(plan):plan.node.pos;
+            finish(plan,target,false,0);
+        }
+        private boolean tryPlace(BlockPlan plan,long target){
+            // Several native impacts can arrive before the coordinator places
+            // the first one. Stack those landings as native collisions would.
+            while(landedBlocks.contains(target)&&BlockPos.getY(target)+1<world.maxHeight())
+                target=BlockPos.toPos(BlockPos.getX(target),BlockPos.getY(target)+1,BlockPos.getZ(target));
+            final long destination=target;
+            boolean placed=world.call(destination,() -> {
+                if(!replaceable(destination))return false;
+                place(destination,rotated(plan,destination));return true;
+            });
+            if(placed)landedBlocks.add(destination);
+            return placed;
         }
         private void place(long pos,BlockSnapshot data){
             Map<PluginCompatibility,Object> previous=TreeFellerCompatibility.capture(compatibility,pos);
@@ -224,8 +256,10 @@ public class TreeFellerBreaking{
             }else finish(plan,target,false,Math.max(fallDistance,(float)(plan.peak-BlockPos.getY(target))));
         }
         private void watch(BlockPlan plan,int ticks){
-            TreeFellerCore.connector.schedule(1,() -> {
-                if(plan.done)return;
+            FallingBlockHandle watched=plan.handle;
+            FallVector last=watched.position();
+            watched.schedule(1,() -> {
+                if(plan.done||plan.handle!=watched)return;
                 FallVector p=plan.handle.position();
                 plan.peak=Math.max(plan.peak,p.y);
                 if(context.enabled(DebugLevel.TRACE))context.trace("Falling "+DebuggerContext.position(plan.node.pos)+": tick="+ticks+", position="+DebuggerContext.describe(p)+", velocity="+DebuggerContext.describe(plan.handle.velocity()));
@@ -237,33 +271,50 @@ public class TreeFellerBreaking{
                     if(plan.held)plan.handle.keepAlive();
                     watch(plan,plan.held?0:ticks+1);
                 }
+            },() -> {
+                if(plan.done||plan.handle!=watched)return;
+                // An impact may already be queued on the coordinator when its
+                // native entity scheduler reports retirement.
+                if(watched.alive())return;
+                long target=BlockPos.toPos((int)Math.floor(last.x),Math.max(world.minHeight(),(int)Math.floor(last.y)),(int)Math.floor(last.z));
+                finish(plan,target,true,0);
             });
         }
         private void watchLanding(BlockPlan plan){
-            TreeFellerCore.connector.schedule(1,() -> {
-                if(!naturalLandings.containsKey(plan))return;
-                plan.handle.keepAlive();
-                watchLanding(plan);
+            plan.handle.schedule(1,() -> {
+                synchronized(PreparedBreak.this){
+                    if(!naturalLandings.containsKey(plan))return;
+                    plan.handle.keepAlive();
+                    watchLanding(plan);
+                }
             });
         }
         private void settleNatural(){
             if(naturalEntities!=0)return;
-
-            // Landing the bottom of the tree early would obstruct the higher
-            // trajectories before they can clear the original trunk footprint.
-            Set<Long> placed=new HashSet<>();
-            for(Map.Entry<BlockPlan,Long> entry : naturalLandings.entrySet()){
-                long destination=entry.getValue();
-                while(placed.contains(destination)&&BlockPos.getY(destination)+1<world.maxHeight())
-                    destination=BlockPos.toPos(BlockPos.getX(destination),BlockPos.getY(destination)+1,BlockPos.getZ(destination));
-                if(replaceable(destination)){place(destination,rotated(entry.getKey(),destination));placed.add(destination);context.decision(DebugLevel.USER,destination,OverlayMark.LANDING,"Natural falling block placed");}
-                else replant.deliver(destination,entry.getKey().drops,Boolean.TRUE.equals(resultConfig.drop_to_inventory));
+            List<Map.Entry<BlockPlan,Long>> landings=new ArrayList<>(naturalLandings.entrySet());
+            naturalLandings.clear();
+            settleNatural(landings,0,new HashSet<>());
+        }
+        private void settleNatural(List<Map.Entry<BlockPlan,Long>> landings,int index,Set<Long> placed){
+            if(index>=landings.size())return;
+            Map.Entry<BlockPlan,Long> entry=landings.get(index);
+            long target=entry.getValue();
+            while(placed.contains(target)&&BlockPos.getY(target)+1<world.maxHeight())
+                target=BlockPos.toPos(BlockPos.getX(target),BlockPos.getY(target)+1,BlockPos.getZ(target));
+            final long destination=target;
+            // Entity landings can belong to different regions after the tree starts falling.
+            // Preserve placement order and collision handling while handing each destination off.
+            world.execute(destination,() -> {
+                if(replaceable(destination)){
+                    place(destination,rotated(entry.getKey(),destination));placed.add(destination);
+                    context.decision(DebugLevel.USER,destination,OverlayMark.LANDING,"Natural falling block placed");
+                }else replant.deliver(destination,entry.getKey().drops,Boolean.TRUE.equals(resultConfig.drop_to_inventory));
                 replant.release(entry.getKey().node.pos);
                 entry.getKey().handle.remove();
-            }
-            naturalLandings.clear();
+                settleNatural(landings,index+1,placed);
+            });
         }
-        private void finish(BlockPlan plan,long target,boolean failed,float distance){
+        private synchronized void finish(BlockPlan plan,long target,boolean failed,float distance){
             if(plan.done)return;
             plan.done=true;
             context.decision(DebugLevel.DETAIL,target,OverlayMark.LANDING,"Landing from "+DebuggerContext.position(plan.node.pos)+", failed="+failed+", distance="+distance+", mode="+plan.landing);
@@ -296,8 +347,7 @@ public class TreeFellerBreaking{
                 if(plan.handle!=null)plan.handle.remove();
                 return; // V1's entity falls disappear in creative mode.
             }
-            if(!failed&&plan.landing==Landing.PLACE&&replaceable(target)){
-                place(target,rotated(plan,target));
+            if(!failed&&plan.landing==Landing.PLACE&&tryPlace(plan,target)){
                 context.decision(DebugLevel.USER,target,OverlayMark.LANDING,"Landed "+plan.node.type);
             }else{
                 boolean inventory=plan.landing==Landing.INVENTORY||Boolean.TRUE.equals(resultConfig.drop_to_inventory);
@@ -316,9 +366,9 @@ public class TreeFellerBreaking{
         final Landing landing;
         final FallVector velocity;
         final List<IItemConnector> drops;
-        FallingBlockHandle handle;
+        volatile FallingBlockHandle handle;
         double peak;
-        boolean done,held;
+        volatile boolean done,held;
         BlockPlan(TreeNode node,BlockSnapshot data,IBlockDefinition conversion,FellBehavior behavior,boolean natural,boolean entity,Landing landing,FallVector velocity,List<IItemConnector> drops){
             this.node=node;this.data=data;this.conversion=conversion;this.behavior=behavior;this.natural=natural;this.entity=entity;this.landing=landing;this.velocity=velocity;this.drops=drops;
         }

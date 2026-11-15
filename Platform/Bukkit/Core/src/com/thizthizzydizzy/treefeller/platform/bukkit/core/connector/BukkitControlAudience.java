@@ -1,4 +1,5 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.core.connector;
+import java.util.concurrent.ConcurrentHashMap;
 import com.thizthizzydizzy.treefeller.core.control.*;
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
 import com.thizthizzydizzy.treefeller.platform.bukkit.core.TreeFellerBukkit;
@@ -42,7 +43,7 @@ public final class BukkitControlAudience implements ControlAudience{
     }
     public static final class Renderer implements Listener{
         private final TreeFellerBukkit plugin;
-        private final Map<UUID,Input> input=new java.util.concurrent.ConcurrentHashMap<>();
+        private final Map<UUID,Input> input=new ConcurrentHashMap<>();
         public Renderer(TreeFellerBukkit plugin){this.plugin=plugin;}
         private ItemStack item(String title,String description){return item(title,description,Screen.Kind.VALUE);}
         private ItemStack item(String title,String description,Screen.Kind kind){
@@ -82,7 +83,7 @@ public final class BukkitControlAudience implements ControlAudience{
             View view=(View)event.getView().getTopInventory().getHolder();
             int slot=event.getRawSlot();if(slot<0||slot>=54)return;
             Player player=(Player)event.getWhoClicked();
-            Bukkit.getScheduler().runTask(plugin,() -> {
+            plugin.scheduling.entity(player,1,() -> {
                 if(!player.isOnline()||player.getOpenInventory().getTopInventory()!=view.inventory)return;
                 if(slot==45&&view.page>0)show(player,view.screen,view.page-1);
                 else if(slot==53&&(view.page+1)*45<view.screen.entries.size())show(player,view.screen,view.page+1);
@@ -97,7 +98,7 @@ public final class BukkitControlAudience implements ControlAudience{
             Input pending=input.remove(event.getPlayer().getUniqueId());
             if(pending==null)return;
             event.setCancelled(true);String text=event.getMessage();
-            Bukkit.getScheduler().runTask(plugin,() -> {if(!event.getPlayer().isOnline())return;if(text.equalsIgnoreCase("cancel"))pending.cancel.run();else pending.submit.accept(text);});
+            plugin.scheduling.entity(event.getPlayer(),1,() -> {if(!event.getPlayer().isOnline())return;if(text.equalsIgnoreCase("cancel"))pending.cancel.run();else pending.submit.accept(text);});
         }
         @EventHandler public void quit(PlayerQuitEvent event){input.remove(event.getPlayer().getUniqueId());}
     }

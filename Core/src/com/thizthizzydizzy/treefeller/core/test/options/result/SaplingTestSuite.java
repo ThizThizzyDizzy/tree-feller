@@ -138,7 +138,7 @@ final class SaplingTestSuite{
                 if(c.timeout>=0&&ticks>=0&&ticks<c.timeout-1&&arena.world.isMaterial(c.x,arena.floorY+1,2,c.expectedBlock))
                     throw new AssertionError("Fallback spawned before timeout "+c.timeout);
                 if(ticks>=c.wait){active=false;finished.complete(null);return;}
-                TreeFellerCore.connector.schedule(1,this::poll);
+                arena.world.state().schedule(BlockPos.toPos(c.x,arena.floorY+1,2),1,this::poll);
             }catch(Throwable ex){active=false;finished.completeExceptionally(ex);}
         }
         void await(){

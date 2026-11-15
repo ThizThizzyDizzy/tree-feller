@@ -83,6 +83,7 @@ final class BukkitNbtConnectors {
                 switch (Bukkit.getName()) {
                     case "Paper":
                     case "Purpur":
+                    case "Folia":
                         return new BukkitNbtConnectorV26_R2();
                     default:
                         return new BukkitNbtConnectorV26_R1();

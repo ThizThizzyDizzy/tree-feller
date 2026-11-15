@@ -1,4 +1,6 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.core.connector;
+import org.bukkit.plugin.java.JavaPlugin;
+import com.thizthizzydizzy.treefeller.platform.bukkit.core.TreeFellerBukkit;
 import com.thizthizzydizzy.treefeller.core.breaking.FallVector;
 import com.thizthizzydizzy.treefeller.core.compatibility.TreeFellerCompatibility;
 import com.thizthizzydizzy.treefeller.core.config.structure.section.result.EffectConfiguration;
@@ -31,6 +33,10 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 
 public class BukkitWorldConnector implements IWorldConnector{
+    @Override public void schedule(long pos,int delay,Runnable action){
+        JavaPlugin.getPlugin(TreeFellerBukkit.class).scheduling.location(
+            new Location(world,BlockPos.getX(pos),BlockPos.getY(pos),BlockPos.getZ(pos)),delay,action);
+    }
     private final World world;
     public World getWorld(){return world;}
     @Override public LongConsumer prepareEffect(EffectConfiguration effect){
@@ -60,11 +66,14 @@ public class BukkitWorldConnector implements IWorldConnector{
                 block(pos).getLocation().add(.5,.5,.5),data instanceof NbtBlockSnapshot?((NbtBlockSnapshot)data).state:data);
         entity.setDropItem(false);
         entity.setVelocity(new Vector(velocity.x,velocity.y,velocity.z));
-        return new BukkitFallingBlock(entity,impact,failed);
+        return JavaPlugin.getPlugin(TreeFellerBukkit.class).createFallingBlock(entity,impact,failed);
     }
 
     public BukkitWorldConnector(World world){
         this.world = world;
+    }
+    @Override public boolean canAccess(long pos){
+        return JavaPlugin.getPlugin(TreeFellerBukkit.class).scheduling.owns(new Location(world,BlockPos.getX(pos),BlockPos.getY(pos),BlockPos.getZ(pos)));
     }
     private Block block(long pos){
         return world.getBlockAt(BlockPos.getX(pos), BlockPos.getY(pos), BlockPos.getZ(pos));
@@ -121,16 +130,16 @@ public class BukkitWorldConnector implements IWorldConnector{
     public boolean matches(long pos, IBlockDefinition definition){
         if(definition instanceof BukkitBlockDefinition){
             BukkitBlockDefinition block = (BukkitBlockDefinition)definition;
-            return block.matches(world.getBlockAt(BlockPos.getX(pos), BlockPos.getY(pos), BlockPos.getZ(pos)));
+            return block.matches(block(pos));
         }
         throw new AssertionError("Unsupported block definition: "+definition.getClass().getName());
     }
     @Override
     public BlockAxis getBlockAxis(long pos){
-        return BukkitConnector.blockData.getBlockAxis(world.getBlockAt(BlockPos.getX(pos), BlockPos.getY(pos), BlockPos.getZ(pos)));
+        return BukkitConnector.blockData.getBlockAxis(block(pos));
     }
     @Override
     public int getLeafDistance(long pos){
-        return BukkitConnector.blockData.getLeafDistance(world.getBlockAt(BlockPos.getX(pos), BlockPos.getY(pos), BlockPos.getZ(pos)));
+        return BukkitConnector.blockData.getLeafDistance(block(pos));
     }
 }

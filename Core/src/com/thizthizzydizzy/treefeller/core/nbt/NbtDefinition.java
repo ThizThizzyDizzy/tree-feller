@@ -6,7 +6,7 @@ public abstract class NbtDefinition{
     public String nbt;
     private String parsedSource;
     private NbtCompound parsed;
-    private NbtCompound compound(NbtAccess access){
+    private synchronized NbtCompound compound(NbtAccess access){
         if(parsed==null||!nbt.equals(parsedSource)){
             parsed=NbtCompound.read(access.parse(nbt));parsedSource=nbt;
         }

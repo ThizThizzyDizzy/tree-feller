@@ -1,6 +1,9 @@
 package com.thizthizzydizzy.treefeller.core.test;
 public class TreeFellerTestSequences{
     public static void register(ITestPlatform platform){
+        TestArena.platform=platform;
+        FoliaTestSequences.Hooks regions=platform.folia();
+        if(regions!=null)FoliaTestSequences.register(platform,regions);
         com.thizthizzydizzy.treefeller.core.test.options.bukkit.BukkitTests.register(platform);
         com.thizthizzydizzy.treefeller.core.test.control.ControlTests.register(platform);
         com.thizthizzydizzy.treefeller.core.test.options.blocks.NbtTests.register(platform);

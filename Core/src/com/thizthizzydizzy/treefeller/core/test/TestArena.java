@@ -1,5 +1,8 @@
 package com.thizthizzydizzy.treefeller.core.test;
 import com.thizthizzydizzy.mcautotester.mod.core.TestContext;
+import com.thizthizzydizzy.treefeller.core.concurrent.RegionWork;
+import com.thizthizzydizzy.treefeller.core.result.TreeFellerCascade;
+import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
 import com.thizthizzydizzy.treefeller.core.connector.world.BlockPos;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -11,6 +14,8 @@ import java.util.function.Supplier;
 
 /** Reusable sky arena and deterministic tree placement. Never executes console commands. */
 public final class TestArena{
+    static ITestPlatform platform;
+    public static void schedule(Runnable action){platform.scheduleTest(action);}
     public final int minX, minZ, size, floorY;
     public final ITestPlatform.ITestWorld world;
     private final TestContext ctx;
@@ -28,6 +33,8 @@ public final class TestArena{
     /** Clears the entire column above the floor, including mountains and overhangs. */
     public static TestArena setup(TestContext ctx, ITestPlatform platform, String player, int minX, int minZ, int size, int floorY){
         ctx.log("Preparing a sky arena with clear columns to the build ceiling");
+        platform.prepareArena(player,minX-32,minZ-32,size+64);
+        ctx.teleportPlayer(player,minX+size/2+.5,floorY+1,minZ+size/2+.5,0.0,0.0);
         TestArena arena = onServer(ctx, () -> {
             ITestPlatform.ITestWorld world = platform.world(player);
             if(size<8||size>256||floorY<1||floorY+34>=world.maxHeight())
@@ -126,10 +133,22 @@ public final class TestArena{
     }
     /** Wait for completion and propagate main-thread failures to the test runner. */
     public static <T> T onServer(TestContext ctx, Supplier<T> action){
+        return onServer(ctx,action,true);
+    }
+    public static <T> T onServerNow(TestContext ctx, Supplier<T> action){
+        return onServer(ctx,action,false);
+    }
+    private static <T> T onServer(TestContext ctx, Supplier<T> action,boolean awaitFelling){
         CompletableFuture<T> result = new CompletableFuture<>();
-        ctx.schedule(() -> {
-            try{result.complete(action.get());}
-            catch(Throwable ex){result.completeExceptionally(ex);}
+        schedule(new Runnable(){
+            @Override public void run(){
+                try{
+                    // A native break can be acknowledged before asynchronous planning commits.
+                    IPlayerConnector player=platform.playerState("testplayer");
+                    if(awaitFelling&&(RegionWork.working(player)||TreeFellerCascade.busy(player))){schedule(this);return;}
+                    result.complete(action.get());
+                }catch(Throwable ex){result.completeExceptionally(ex);}
+            }
         });
         try{return result.get(60, TimeUnit.SECONDS);}
         catch(InterruptedException ex){Thread.currentThread().interrupt(); throw new IllegalStateException(ex);}

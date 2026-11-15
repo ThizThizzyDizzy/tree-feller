@@ -127,6 +127,9 @@ if (($# == 0)); then
         treefeller-option-breaking-fall-delay treefeller-option-breaking-block-conversions \
         treefeller-option-breaking-landing treefeller-option-breaking-landing-in-place treefeller-option-result-rotate-logs treefeller-option-result-overrideable-blocks
 fi
+if [[ "${MCAUTOTESTER_FOLIA_TESTS:-}" == 1 ]]; then
+    set -- "$@" treefeller-folia-cross-region
+fi
 
 ant -q -f "$project_dir/Builder/build.xml" -Dmkdist.disabled=true jar
 run_dir=$(mktemp -d "${TMPDIR:-/tmp}/treefeller-mcautotester.XXXXXXXX")
@@ -138,13 +141,13 @@ cd -- "$run_dir"
     if [[ -n "${MCAUTOTESTER_HOST:-}" ]]; then
         printf ' -h "%s"' "$MCAUTOTESTER_HOST"
     fi
-    printf ' -s "%s" -p "%s" -c' \
-        "${MCAUTOTESTER_TARGET:-paper:1.21.5}" \
-        "$project_dir/Builder/dist/treefeller-DEV.jar"
+    read -r -a targets <<< "${MCAUTOTESTER_TARGETS:-${MCAUTOTESTER_TARGET:-paper:1.21.5}}"
+    printf ' -s "%s"' "${targets[@]}"
+    printf ' -p "%s" -c' "$project_dir/Builder/dist/treefeller-DEV.jar"
     if [[ -n "${MCAUTOTESTER_PLUGINS:-}" ]]; then
         IFS=: read -r -a compatibility_plugins <<< "$MCAUTOTESTER_PLUGINS"
         printf ' -p "%s"' "${compatibility_plugins[@]}"
     fi
     printf ' -t "%s"' "$@"
     printf '\nexit\n'
-} | java -Ddizzyengine.headless=true -jar "$runner_home/MCAutoTester.jar" 2>&1 | tee run.log
+} | java -Dmcautotester.sequence.timeout="${MCAUTOTESTER_SEQUENCE_TIMEOUT_MS:-600000}" -Ddizzyengine.headless=true -jar "$runner_home/MCAutoTester.jar" 2>&1 | tee run.log

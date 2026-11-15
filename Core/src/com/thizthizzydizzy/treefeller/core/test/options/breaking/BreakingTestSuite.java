@@ -59,7 +59,7 @@ final class BreakingTestSuite{
     private void observe(Fixture f){
         if(!f.observing)return;
         recordFalling(f);
-        TreeFellerCore.connector.schedule(1,() -> observe(f));
+        TestArena.schedule(() -> observe(f));
     }
     private void recordFalling(Fixture f){
         List<ITestPlatform.FallingObservation> entities=falling(f);

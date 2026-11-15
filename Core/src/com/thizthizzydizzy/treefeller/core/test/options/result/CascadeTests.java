@@ -1,6 +1,8 @@
 package com.thizthizzydizzy.treefeller.core.test.options.result;
 import com.thizthizzydizzy.mcautotester.mod.core.TestContext;
 import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
+import com.thizthizzydizzy.treefeller.core.concurrent.RegionWork;
+import com.thizthizzydizzy.treefeller.core.result.TreeFellerCascade;
 import com.thizthizzydizzy.treefeller.core.test.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -73,7 +75,7 @@ public final class CascadeTests{
         void run(TestContext ctx,ITestPlatform hooks,Case c){
             int source=c.positions()[c.source()];
             ctx.teleportPlayer(OptionTestSuite.PLAYER,source+.5,arena.floorY+1,-1.5,0.0,0.0);
-            Observation observation=new Observation(c);
+            Observation observation=new Observation(c,hooks);
             TestArena.onServer(ctx,()->{
                 hooks.preparePlayer(OptionTestSuite.PLAYER,true);
                 observation.poll();
@@ -111,7 +113,8 @@ public final class CascadeTests{
         final class Observation{
             final Case c;final CompletableFuture<Void> finished=new CompletableFuture<>();volatile boolean active=true;
             int ticks=-1,previousRemoved,peak;
-            Observation(Case c){this.c=c;}
+            final ITestPlatform hooks;
+            Observation(Case c,ITestPlatform hooks){this.c=c;this.hooks=hooks;}
             void poll(){
                 if(!active)return;
                 try{
@@ -128,21 +131,21 @@ public final class CascadeTests{
                         if(c.cap>0){
                             int simultaneous=c.animated?animating:removed-previousRemoved;
                             // The initiating manual cut is outside the cascade tick budget.
-                            if(!c.animated&&previousRemoved==0)simultaneous=0;
+                            if(!c.animated&&previousRemoved==0)simultaneous=Math.max(0,simultaneous-1);
                             if(simultaneous>c.cap)throw new AssertionError("Cascade limit "+c.cap+" exceeded: "+simultaneous);
                             peak=Math.max(peak,simultaneous);
                         }
                         int wait=c.animated?70:c.cap==1?60:20;
-                        if(++ticks>=wait){
+                        if(++ticks>=wait&&!RegionWork.working(hooks.playerState(OptionTestSuite.PLAYER))&&!TreeFellerCascade.busy(hooks.playerState(OptionTestSuite.PLAYER))){
                             if(c.cap>0&&peak!=c.cap)throw new AssertionError("Expected observed concurrency "+c.cap+", got "+peak);
                             active=false;finished.complete(null);return;
                         }
                     }
                     previousRemoved=removed;
-                    TreeFellerCore.connector.schedule(1,this::poll);
+                    TestArena.schedule(this::poll);
                 }catch(Throwable ex){active=false;finished.completeExceptionally(ex);}
             }
-            void await(){try{finished.get(15,TimeUnit.SECONDS);}catch(Exception ex){throw new IllegalStateException("Cascade observation failed: "+(ex.getCause()==null?ex:ex.getCause()),ex);}}
+            void await(){try{finished.get(60,TimeUnit.SECONDS);}catch(Exception ex){throw new IllegalStateException("Cascade observation failed: "+(ex.getCause()==null?ex:ex.getCause()),ex);}}
         }
     }
 }

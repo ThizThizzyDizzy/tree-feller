@@ -13,6 +13,7 @@ import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.Config;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigValue;
 import com.thizthizzydizzy.treefeller.platform.bukkit.core.TreeFellerBukkit;
 import java.util.ArrayList;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -51,9 +52,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 
 /** Bukkit API translation only; fixture construction lives in Core. */
-public final class BukkitTestPlatform implements ITestPlatform{
+public class BukkitTestPlatform implements ITestPlatform{
+    private static void global(Runnable action){JavaPlugin.getPlugin(TreeFellerBukkit.class).scheduling.globalAction(action);}
     @Override public Runnable operator(String name,boolean enabled){
-        Player target=player(name);boolean previous=target.isOp();target.setOp(enabled);return () -> target.setOp(previous);
+        Player target=player(name);boolean previous=target.isOp();global(() -> target.setOp(enabled));return () -> global(() -> target.setOp(previous));
     }
     @Override public UUID playerId(String name){return player(name).getUniqueId();}
     @Override public BreakCapture captureBreaks(String name,LongPredicate cancelled){
@@ -94,9 +96,11 @@ public final class BukkitTestPlatform implements ITestPlatform{
     @Override public void closeControl(String name){player(name).closeInventory();}
     @Override public ItemCapture captureItems(String name){
         World world=player(name).getWorld();
-        List<ItemObservation> items=new ArrayList<>();
+        List<ItemObservation> items=new CopyOnWriteArrayList<>();
         Listener listener=new Listener(){};
         Bukkit.getPluginManager().registerEvent(ItemSpawnEvent.class,listener,EventPriority.MONITOR,(ignored,event) -> {
+            // Some versions share the EntitySpawnEvent handler list with its subclasses.
+            if(!(event instanceof ItemSpawnEvent))return;
             Item item=((ItemSpawnEvent)event).getEntity();
             if(item.getWorld()!=world)return;
             Location p=item.getLocation();ItemStack stack=item.getItemStack();
@@ -110,7 +114,7 @@ public final class BukkitTestPlatform implements ITestPlatform{
     @Override public TestOutputRecorder recordOutput(String name){return new BukkitTestOutputRecorder(player(name));}
     @Override
     public ITestWorld world(String player){
-        return new TestWorld(player(player).getWorld());
+        return new TestWorld(player(player).getWorld(),player(player).getLocation());
     }
     @Override
     public void preparePlayer(String name, boolean survival){
@@ -225,12 +229,14 @@ public final class BukkitTestPlatform implements ITestPlatform{
     public void showTestStatus(String name, String message){
         player(name).sendMessage("\u00a7e[TreeFeller test] \u00a7f"+message);
     }
-    private static final class TestWorld implements ITestWorld{
+    protected java.util.Collection<Entity> entities(World world,Location anchor){return world.getEntities();}
+    private final class TestWorld implements ITestWorld{
         private final World world;
-        TestWorld(World world){this.world = world;}
+        private final Location anchor;
+        TestWorld(World world,Location anchor){this.world = world;this.anchor=anchor;}
         @Override public List<FallingObservation> fallingBlocks(){
             List<FallingObservation> result=new ArrayList<>();
-            for(Entity entity : world.getEntities())if(entity instanceof FallingBlock){
+            for(Entity entity : entities(world,anchor))if(entity instanceof FallingBlock){
                 Location p=entity.getLocation();Vector v=entity.getVelocity();
                 result.add(new FallingObservation(p.getX(),p.getY(),p.getZ(),v.getX(),v.getY(),v.getZ(),
                         ((FallingBlock)entity).getMaterial().name().toLowerCase(Locale.ROOT)));
@@ -238,7 +244,7 @@ public final class BukkitTestPlatform implements ITestPlatform{
             return result;
         }
         @Override public void removeFallingBlocks(){
-            for(Entity entity : world.getEntities())if(entity instanceof FallingBlock){
+            for(Entity entity : entities(world,anchor))if(entity instanceof FallingBlock){
                 BukkitFallingBlock tracked=BukkitFallingBlock.get(entity);
                 if(tracked==null)entity.remove();else tracked.remove();
             }
@@ -261,7 +267,7 @@ public final class BukkitTestPlatform implements ITestPlatform{
         @Override public IWorldConnector state(){return new BukkitWorldConnector(world);}
         @Override public int droppedItemCount(IItemDefinition definition,int minX,int minY,int minZ,int maxX,int maxY,int maxZ){
             int count=0;
-            for(Entity entity:world.getEntities()){
+            for(Entity entity:entities(world,anchor)){
                 Location location=entity.getLocation();
                 if(location.getX()<minX||location.getX()>maxX||location.getY()<minY||location.getY()>maxY||location.getZ()<minZ||location.getZ()>maxZ)continue;
                 if(entity instanceof Item){
@@ -285,7 +291,7 @@ public final class BukkitTestPlatform implements ITestPlatform{
         }
         @Override public int droppedItemCount(String material, int minX, int minY, int minZ, int maxX, int maxY, int maxZ){
             int count = 0;
-            for(Entity entity : world.getEntities()){
+            for(Entity entity : entities(world,anchor)){
                 Location location = entity.getLocation();
                 if(location.getX()<minX||location.getX()>maxX||location.getY()<minY||location.getY()>maxY
                         ||location.getZ()<minZ||location.getZ()>maxZ)continue;
@@ -297,7 +303,7 @@ public final class BukkitTestPlatform implements ITestPlatform{
             return count;
         }
         @Override public void removeDroppedItems(int minX, int minY, int minZ, int maxX, int maxY, int maxZ){
-            for(Entity entity : world.getEntities()){
+            for(Entity entity : entities(world,anchor)){
                 Location location = entity.getLocation();
                 if(entity instanceof Item&&location.getX()>=minX&&location.getX()<=maxX
                         &&location.getY()>=minY&&location.getY()<=maxY&&location.getZ()>=minZ&&location.getZ()<=maxZ)entity.remove();
@@ -305,21 +311,21 @@ public final class BukkitTestPlatform implements ITestPlatform{
         }
         @Override public void loadChunk(int x, int z){world.loadChunk(x, z);}
         @Override public long fullTime(){return world.getFullTime();}
-        @Override public void setFullTime(long ticks){world.setFullTime(ticks);}
+        @Override public void setFullTime(long ticks){global(() -> world.setFullTime(ticks));}
         @Override public boolean daylightCycle(){return BukkitConnector.api.gameRule(world,false,null);}
-        @Override public void setDaylightCycle(boolean enabled){BukkitConnector.api.gameRule(world,false,enabled);}
+        @Override public void setDaylightCycle(boolean enabled){global(() -> BukkitConnector.api.gameRule(world,false,enabled));}
         @Override public String dimension(){return world.getName();}
         @Override public String biome(int x,int y,int z){return BukkitConnector.api.biome(world,x,y,z);}
         @Override public void setBiome(int x,int y,int z,String biome){BukkitConnector.api.biome(world,x,y,z,biome);}
         @Override public boolean mobSpawning(){return BukkitConnector.api.gameRule(world,true,null);}
-        @Override public void setMobSpawning(boolean enabled){BukkitConnector.api.gameRule(world,true,enabled);}
+        @Override public void setMobSpawning(boolean enabled){global(() -> BukkitConnector.api.gameRule(world,true,enabled));}
         @Override public void removeMobs(int minX,int minZ,int maxX,int maxZ){
-            for(Entity entity:world.getEntities()){
+            for(Entity entity:entities(world,anchor)){
                 Location p=entity.getLocation();
                 if(entity instanceof LivingEntity&&!(entity instanceof Player)
                         &&p.getX()>=minX&&p.getX()<=maxX&&p.getZ()>=minZ&&p.getZ()<=maxZ)entity.remove();
             }
         }
-        @Override public void daylight(){world.setTime(6000); world.setStorm(false); world.setThundering(false);}
+        @Override public void daylight(){global(() -> {world.setTime(6000);world.setStorm(false);world.setThundering(false);});}
     }
 }

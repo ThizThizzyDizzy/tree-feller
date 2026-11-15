@@ -1,4 +1,6 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.core.connector;
+import org.bukkit.plugin.java.JavaPlugin;
+import com.thizthizzydizzy.treefeller.platform.bukkit.core.TreeFellerBukkit;
 import com.thizthizzydizzy.treefeller.core.breaking.FallVector;
 import com.thizthizzydizzy.treefeller.core.connector.item.IItemConnector;
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
@@ -17,6 +19,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 public class BukkitPlayerConnector implements IPlayerConnector{
+    @Override public void schedule(int delay,Runnable action){
+        JavaPlugin.getPlugin(TreeFellerBukkit.class).scheduling.entity(player,delay,action);
+    }
+    @Override public boolean canAccess(){return JavaPlugin.getPlugin(TreeFellerBukkit.class).scheduling.owns(player);}
+    @Override public void schedule(int delay,Runnable action,Runnable retired){JavaPlugin.getPlugin(TreeFellerBukkit.class).scheduling.entity(player,delay,action,retired);}
     private final Player player;
     public BukkitPlayerConnector(Player player){
         this.player = player;
@@ -172,6 +179,8 @@ public class BukkitPlayerConnector implements IPlayerConnector{
     public void debugRestore(IWorldConnector world,long pos){
         World target=((BukkitWorldConnector)world).getWorld();
         if(player.getWorld()!=target)return;
-        BukkitConnector.blockData.restoreBlockChange(player,new Location(target,BlockPos.getX(pos),BlockPos.getY(pos),BlockPos.getZ(pos)));
+        Runnable restore=() -> BukkitConnector.blockData.restoreBlockChange(player,new Location(target,BlockPos.getX(pos),BlockPos.getY(pos),BlockPos.getZ(pos)));
+        if(world.canAccess(pos))restore.run();
+        else if(JavaPlugin.getPlugin(TreeFellerBukkit.class).isEnabled())world.schedule(pos,1,restore);
     }
 }

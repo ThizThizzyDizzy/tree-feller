@@ -11,7 +11,7 @@ import org.bukkit.craftbukkit.block.CraftBlockEntityState;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.inventory.ItemStack;
 
-/** Direct native integration for 26_R1; all matching and merging is in Core. */
+/** Direct native integration for 26_R2; all matching and merging is in Core. */
 public final class BukkitNbtConnectorV26_R2 implements BukkitNbtConnector {
     private static byte[] bytes(CompoundTag tag) {
         try {

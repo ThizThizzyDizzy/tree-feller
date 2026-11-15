@@ -1,5 +1,6 @@
 package com.thizthizzydizzy.treefeller.core.trigger;
 import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
+import com.thizthizzydizzy.treefeller.core.concurrent.RegionWork;
 import com.thizthizzydizzy.treefeller.core.message.TreeFellerMessages;
 import com.thizthizzydizzy.treefeller.core.config.structure.ToolConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeConfiguration;
@@ -17,10 +18,26 @@ import com.thizthizzydizzy.treefeller.core.detection.TreeTree;
 import com.thizthizzydizzy.treefeller.core.player.PlayerSettings;
 import java.util.ArrayList;
 public class TreeFellerTrigger{
-    public static void trigger(IPlayerConnector player, IWorldConnector world, long pos){
-        DetectionResult detected = detect(player, world, pos, false);
-        if(detected==null)return;
-        TreeFellerCutting.cut(world, player, detected);
+    public static void trigger(IPlayerConnector player,IWorldConnector world,long pos){trigger(player,world,pos,null);}
+    public static void trigger(IPlayerConnector player,IWorldConnector world,long pos,Runnable defer){
+        if(RegionWork.busy(player))return;
+        DetectionResult detected;
+        boolean incomplete;
+        try(RegionWork.AccessCheck access=RegionWork.checkAccess()){
+            detected=detect(player,world,pos,false);
+            incomplete=access.incomplete();
+        }
+        if(incomplete){
+            if(defer!=null)defer.run();
+            else world.coordinate(player,() -> triggerAsync(player,world,pos));
+            return;
+        }
+        if(detected!=null)TreeFellerCutting.cut(world,player,detected);
+    }
+    public static boolean triggerAsync(IPlayerConnector player,IWorldConnector world,long pos){
+        DetectionResult detected=detect(player,world,pos,false);
+        if(detected==null)return false;
+        return TreeFellerCutting.cut(world,player,detected);
     }
     public static DetectionResult detect(IPlayerConnector player, IWorldConnector world, long pos, boolean secondary){
         return detect(player, world, pos, secondary, null, false);
@@ -28,6 +45,13 @@ public class TreeFellerTrigger{
     /** Cascade selection is explicit; secondary verification still examines all trees. */
     public static DetectionResult detect(IPlayerConnector player, IWorldConnector world, long pos, boolean secondary,
             java.util.Collection<TreeConfiguration> allowedTrees, boolean cascading){
+        if(player!=null&&!player.canAccess())return null;
+        RegionWork.Job job=RegionWork.current();
+        if(!secondary&&job!=null)job.beginPlan();
+        return detectOwned(player,world,pos,secondary,allowedTrees,cascading);
+    }
+    private static DetectionResult detectOwned(IPlayerConnector player,IWorldConnector world,long pos,boolean secondary,
+            java.util.Collection<TreeConfiguration> allowedTrees,boolean cascading){
         DebuggerContext context = TreeFellerDebugger.begin("Trigger", player, world, pos);
         PlayerSettings playerSettings = PlayerSettings.get(player);
         if(!context.checkTrue("Is Toggled On", playerSettings.isToggledOn())){
@@ -65,6 +89,7 @@ public class TreeFellerTrigger{
                 if(tool.trees!=null&&!TreeFellerMessages.checks(secondary?null:player,"tool").check("trigger.allowed_trees",tool.trees.applySingle(treeIndex),treeIndex,tool.trees))continue;
                 if(!secondary)TreeFellerMessages.send(player,"checking",treeIndex,TreeFellerCore.config.tools.length==0?-1:java.util.Arrays.asList(TreeFellerCore.config.tools).indexOf(tool));
                 TreeTree detected = TreeFellerDetection.detect(player, world, tree, tool, pos, item, secondary);
+                if(RegionWork.scanIncomplete())return null;
                 if(detected==null)continue;
                 DetectionResult result = new DetectionResult(detected, tree, tool);
                 if(!secondary&&!TreeFellerCriteria.check(world, result, cascading,player))continue;

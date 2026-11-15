@@ -101,6 +101,8 @@
         <subant target="jar">
             <fileset dir=".."><include name="Platform/Bukkit/Compatibility/**/build.xml"/></fileset>
         </subant>
+        <subant target="jar"><fileset dir=".." includes="Platform/Folia/Version/*/build.xml"/></subant>
+        <ant antfile="../Platform/Folia/Core/build.xml" target="jar" inheritall="false"/>
         <ant antfile="../Platform/Bukkit/Core/build.xml" target="version-bootstrap" inheritall="false"/>
         <echo message="Building platforms..."/>
         
@@ -112,6 +114,7 @@
                 <exclude name="Platform/Bukkit/Core/build.xml"/>
                 <exclude name="Platform/Bukkit/Version/**/build.xml"/>
                 <exclude name="Platform/Bukkit/Compatibility/**/build.xml"/>
+                <exclude name="Platform/Folia/**/build.xml"/>
             </fileset>
         </subant>
         

@@ -1,4 +1,5 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.core.event;
+import java.util.concurrent.ConcurrentHashMap;
 import com.thizthizzydizzy.treefeller.core.connector.world.BlockPos;
 import com.thizthizzydizzy.treefeller.core.event.TreeFellerEvents;
 import com.thizthizzydizzy.treefeller.core.event.player.PlayerBreakBlockEvent;
@@ -9,7 +10,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 public class BukkitEvents implements Listener{
-    public static final java.util.Set<BlockBreakEvent> sentBlockBreakEvents=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<BlockBreakEvent,Boolean>());
+    public static final java.util.Set<BlockBreakEvent> sentBlockBreakEvents=ConcurrentHashMap.newKeySet();
     private final TreeFellerBukkit plugin;
     public BukkitEvents(TreeFellerBukkit plugin){
         this.plugin = plugin;
@@ -53,6 +54,6 @@ public class BukkitEvents implements Listener{
     public void onBlockBreak(BlockBreakEvent event){
         if(sentBlockBreakEvents.contains(event)||event.getClass().getName().contains("Fake"))return;
         Block block = event.getBlock();
-        TreeFellerEvents.fireEvent(new PlayerBreakBlockEvent(plugin.getPlayerConnector(event.getPlayer()), plugin.getWorldConnector(event.getBlock().getWorld()), BlockPos.toPos(block.getX(), block.getY(), block.getZ())));
+        TreeFellerEvents.fireEvent(new PlayerBreakBlockEvent(plugin.getPlayerConnector(event.getPlayer()), plugin.getWorldConnector(event.getBlock().getWorld()), BlockPos.toPos(block.getX(), block.getY(), block.getZ()),() -> plugin.deferBreak(event)));
     }
 }

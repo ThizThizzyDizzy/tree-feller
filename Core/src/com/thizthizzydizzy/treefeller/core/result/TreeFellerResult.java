@@ -1,4 +1,5 @@
 package com.thizthizzydizzy.treefeller.core.result;
+import com.thizthizzydizzy.treefeller.core.config.structure.section.TriggerConfiguration;
 import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
 import com.thizthizzydizzy.treefeller.core.breaking.BreakingResult;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeFellerConfiguration;
@@ -24,9 +25,7 @@ public class TreeFellerResult{
         for(IItemConnector item : drops){
             if(item.getCount()<=0)continue;
             context.decision(DebugLevel.DETAIL,pos,OverlayMark.DROP,"Deliver "+item.getItemId()+" x"+item.getCount()+", inventory="+inventory);
-            if(inventory)for(IItemConnector overflow : player.giveItems(item)){
-                context.info("Inventory overflow: "+overflow.getItemId()+" x"+overflow.getCount());world.dropItem(pos,overflow,player);
-            }else world.dropItem(pos,item,player);
+            if(inventory)give(world,player,pos,item,context);else world.dropItem(pos,item,player);
         }
     }
     public static List<IItemConnector> collectDrops(IWorldConnector world, IPlayerConnector player, TreeNode node, IItemConnector tool, ResultConfiguration config){
@@ -75,12 +74,12 @@ public class TreeFellerResult{
     }
     /** The caller can retain the initiating settings while an animation is in progress. */
     public static void complete(IWorldConnector world, IPlayerConnector player, DetectionResult detected, BreakingResult result,
-            ResultConfiguration config, com.thizthizzydizzy.treefeller.core.config.structure.section.TriggerConfiguration globalTrigger){
+            ResultConfiguration config, TriggerConfiguration globalTrigger){
         complete(world, player, detected, result, config, globalTrigger, true);
     }
     /** Each batch delivers its own drops and block costs; per-fell effects belong to the first batch. */
     public static void complete(IWorldConnector world, IPlayerConnector player, DetectionResult detected, BreakingResult result,
-            ResultConfiguration config, com.thizthizzydizzy.treefeller.core.config.structure.section.TriggerConfiguration globalTrigger, boolean first){
+            ResultConfiguration config, TriggerConfiguration globalTrigger, boolean first){
         DebuggerContext context = TreeFellerDebugger.begin("Result", player, world);
         context.values("Result settings",config);
         int items = 0;
@@ -90,35 +89,46 @@ public class TreeFellerResult{
                 items += item.getCount();
                 context.decision(DebugLevel.DETAIL,entry.getKey(),OverlayMark.DROP,"Drop: "+item.getItemId()+" x"+item.getCount()+", inventory="+config.drop_to_inventory);
                 if(Boolean.TRUE.equals(config.drop_to_inventory)){
-                    for(IItemConnector overflow : player.giveItems(item)){context.info("Inventory overflow: "+overflow.getItemId()+" x"+overflow.getCount());world.dropItem(entry.getKey(), overflow,player);}
+                    give(world,player,entry.getKey(),item,context);
                 }else world.dropItem(entry.getKey(), item,player);
             }
         }
-        if(player.getGameMode()!=PlayerGameMode.CREATIVE){
-            int trunks = 0, leaves = 0, decorations = 0;
-            for(TreeNode node : result.nodes){
-                if(node.type==TreeNodeType.TRUNK)trunks++;
-                else if(node.type==TreeNodeType.LEAVES)leaves++;
-                else if(node.type==TreeNodeType.DECORATION)decorations++;
+        player.execute(() -> {
+            if(player.getGameMode()!=PlayerGameMode.CREATIVE){
+                int trunks = 0, leaves = 0, decorations = 0;
+                for(TreeNode node : result.nodes){
+                    if(node.type==TreeNodeType.TRUNK)trunks++;
+                    else if(node.type==TreeNodeType.LEAVES)leaves++;
+                    else if(node.type==TreeNodeType.DECORATION)decorations++;
+                }
+                float food = (first?value(config.consumed_food_base):0)+trunks*value(config.consumed_food_trunk)
+                        +leaves*value(config.consumed_food_leaves)+decorations*value(config.consumed_food_decoration);
+                float health = (first?value(config.consumed_health_base):0)+trunks*value(config.consumed_health_trunk)
+                        +leaves*value(config.consumed_health_leaves)+decorations*value(config.consumed_health_decoration);
+                consumeFood(player, food);
+                if(health>0)player.damage(health);
+                else if(health<0)player.setHealth(Math.min(player.getMaxHealth(), player.getHealth()-health));
+                context.info("Food cost: "+food+", health cost: "+health);
             }
-            float food = (first?value(config.consumed_food_base):0)+trunks*value(config.consumed_food_trunk)
-                    +leaves*value(config.consumed_food_leaves)+decorations*value(config.consumed_food_decoration);
-            float health = (first?value(config.consumed_health_base):0)+trunks*value(config.consumed_health_trunk)
-                    +leaves*value(config.consumed_health_leaves)+decorations*value(config.consumed_health_decoration);
-            consumeFood(player, food);
-            if(health>0)player.damage(health);
-            else if(health<0)player.setHealth(Math.min(player.getMaxHealth(), player.getHealth()-health));
-            context.info("Food cost: "+food+", health cost: "+health);
-        }
-        if(first){
-            PlayerSettings settings = PlayerSettings.get(player);
-            settings.startCooldown(globalTrigger);
-            settings.startCooldown(detected.tree.trigger);
-            settings.startCooldown(detected.tool.trigger);
-        }
+            if(first){
+                PlayerSettings settings = PlayerSettings.get(player);
+                settings.startCooldown(globalTrigger);
+                settings.startCooldown(detected.tree.trigger);
+                settings.startCooldown(detected.tool.trigger);
+            }
+        });
         context.user("Delivered "+items+" immediate items"+(first?"; started configured cooldowns":""));
         context.mark(DebugLevel.USER,detected.detected.root.pos,OverlayMark.DROP);
         if(first){context.values("Global cooldown",globalTrigger.cooldown);context.values("Tree cooldown",detected.tree.trigger==null?null:detected.tree.trigger.cooldown);context.values("Tool cooldown",detected.tool.trigger==null?null:detected.tool.trigger.cooldown);}
+    }
+    private static void give(IWorldConnector world,IPlayerConnector player,long pos,IItemConnector item,DebuggerContext context){
+        player.execute(() -> {
+            for(IItemConnector overflow : player.giveItems(item)){
+                context.info("Inventory overflow: "+overflow.getItemId()+" x"+overflow.getCount());
+                Runnable drop=() -> world.dropItem(pos,overflow,player);
+                if(world.canAccess(pos))drop.run();else world.schedule(pos,1,drop);
+            }
+        });
     }
     private static float value(Float value){
         return value==null?0:value;

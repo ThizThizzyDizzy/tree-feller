@@ -1,9 +1,23 @@
 package com.thizthizzydizzy.treefeller.core.connector.world;
+import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IBlockDefinition;
 import com.thizthizzydizzy.treefeller.core.connector.item.IItemConnector;
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
 import java.util.Collection;
 public interface IWorldConnector{
+    /** Run on the thread owning this location. */
+    default void schedule(long pos, int delay, Runnable action){TreeFellerCore.connector.schedule(delay,action);}
+
+    /** Whether this thread can safely read and mutate the block without loading another region. */
+    default boolean canAccess(long pos){return true;}
+
+    default void execute(long pos,Runnable action){if(canAccess(pos))action.run();else schedule(pos,1,action);}
+
+    default <T> T call(long pos,java.util.function.Supplier<T> action){return action.get();}
+    default void coordinate(IPlayerConnector player,Runnable action){action.run();}
+    /** Scans may cross independently owned regions and must start on a coordinator. */
+    default boolean requiresCoordination(){return false;}
+
     /** Resolve native effect data before any tool or tree is changed. */
     java.util.function.LongConsumer prepareEffect(com.thizthizzydizzy.treefeller.core.config.structure.section.result.EffectConfiguration effect);
     String material(long pos);
@@ -19,6 +33,8 @@ public interface IWorldConnector{
 
     public Collection<IItemConnector> getDrops(long pos, IItemConnector tool, IPlayerConnector player);
     public void removeBlock(long pos);
+    default boolean isUnchanged(long pos,BlockSnapshot expected){return true;}
+    default boolean removeBlock(long pos,BlockSnapshot expected){removeBlock(pos);return true;}
     public void setBlock(long pos, IBlockDefinition definition);
     public void dropItem(long pos, IItemConnector item);
     void dropItem(long pos, IItemConnector item, IPlayerConnector player);

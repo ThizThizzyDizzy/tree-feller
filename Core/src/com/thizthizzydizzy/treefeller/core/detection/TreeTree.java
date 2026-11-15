@@ -66,13 +66,10 @@ public class TreeTree{
         if(sectionId==-1)return getMinimumScanDepth(type);
         EnumMap<TreeNodeType, ReferenceArrayList<ReferenceArrayList<TreeNode>>> section = sections.computeIfAbsent(sectionId, (s) -> new EnumMap<>(TreeNodeType.class));
         ReferenceArrayList<ReferenceArrayList<TreeNode>> depthMap = section.computeIfAbsent(type, (t) -> new ReferenceArrayList<>());
-        int sectionDepth = 0;
-        for(int depth = 0; depth<depthMap.size(); depth++){
-            if(!depthMap.get(depth).stream().anyMatch((node) -> node.type==type))
-                continue;
-            sectionDepth = depth;
+        for(int depth=depthMap.size()-1;depth>=0;depth--){
+            if(depthMap.get(depth).stream().anyMatch(node -> node.type==type))return depth;
         }
-        return sectionDepth;
+        return 0;
     }
     public ReferenceArrayList<TreeNode> getNodes(TreeNodeType type, int sectionId, int depth){
         ReferenceArrayList<TreeNode> allNodes = new ReferenceArrayList<>();
@@ -80,11 +77,9 @@ public class TreeTree{
             if(sectionId==-1||sid==sectionId){
                 EnumMap<TreeNodeType, ReferenceArrayList<ReferenceArrayList<TreeNode>>> section = sections.get(sid);
                 ReferenceArrayList<ReferenceArrayList<TreeNode>> depthMap = section.computeIfAbsent(type, (t) -> new ReferenceArrayList<>());
-                for(int d = 0; d<depthMap.size(); d++){
-                    if(depth==-1||d==depth){
-                        allNodes.addAll(depthMap.get(d));
-                    }
-                }
+                if(depth>=0){
+                    if(depth<depthMap.size())allNodes.addAll(depthMap.get(depth));
+                }else if(depth==-1)for(ReferenceArrayList<TreeNode> layer:depthMap)allNodes.addAll(layer);
             }
         }
         return allNodes;

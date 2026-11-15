@@ -1,8 +1,21 @@
 package com.thizthizzydizzy.treefeller.core.connector.player;
+import com.thizthizzydizzy.treefeller.core.breaking.FallVector;
+import java.util.function.Supplier;
+import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
 import com.thizthizzydizzy.treefeller.core.connector.item.IItemConnector;
 import java.util.Collection;
 public interface IPlayerConnector{
-    com.thizthizzydizzy.treefeller.core.breaking.FallVector position();
+    /** Run on the thread owning this entity. */
+    default void schedule(int delay, Runnable action){TreeFellerCore.connector.schedule(delay,action);}
+
+    default <T> T call(Supplier<T> action){return action.get();}
+    default void schedule(int delay,Runnable action,Runnable retired){schedule(delay,action);}
+    default boolean ownsThread(){return canAccess();}
+    default boolean canAccess(){return true;}
+    /** Execute immediately when already owned, otherwise hand off to the entity scheduler. */
+    default void execute(Runnable action){if(canAccess())action.run();else schedule(1,action);}
+
+    FallVector position();
 
     int inventorySize();
     IItemConnector inventoryItem(int slot);

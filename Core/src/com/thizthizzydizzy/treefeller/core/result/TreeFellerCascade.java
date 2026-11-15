@@ -1,5 +1,9 @@
 package com.thizthizzydizzy.treefeller.core.result;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.atomic.AtomicBoolean;
 import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
+import com.thizthizzydizzy.treefeller.core.concurrent.RegionWork;
 import com.thizthizzydizzy.treefeller.core.config.structure.*;
 import com.thizthizzydizzy.treefeller.core.config.structure.section.DetectionConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IBlockDefinition;
@@ -13,10 +17,17 @@ import java.util.*;
 /** Server-thread cascade work. No platform state or mutable global "cascading" flag. */
 public final class TreeFellerCascade{
     private static final int[][] DIRECT = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
-    private static final ArrayDeque<Search> pending = new ArrayDeque<>();
-    private static boolean scheduled;
-    private static final Map<TreeFellerConfiguration, Integer> active = new IdentityHashMap<>();
+    private static final Map<IPlayerConnector,Queue> queues=new ConcurrentHashMap<>();
+    private static final class Queue{
+        final ConcurrentLinkedDeque<Search> pending=new ConcurrentLinkedDeque<>();
+        final AtomicBoolean scheduled=new AtomicBoolean();
+    }
+    private static final Map<TreeFellerConfiguration, Integer> active = new ConcurrentHashMap<>();
     private TreeFellerCascade(){}
+    public static boolean busy(IPlayerConnector player){
+        Queue queue=queues.get(player);
+        return queue!=null&&(queue.scheduled.get()||!queue.pending.isEmpty());
+    }
     public static final class Chain{
         final Set<Long> claimed = new HashSet<>();
     }
@@ -32,12 +43,10 @@ public final class TreeFellerCascade{
         TreeFellerConfiguration owner = TreeFellerCore.config;
         active.merge(owner, 1, Integer::sum);
         Runnable complete = new Runnable(){
-            private boolean done;
+            private final AtomicBoolean done=new AtomicBoolean();
             @Override public void run(){
-                if(done)return;
-                done = true;
-                int remaining = active.getOrDefault(owner, 1)-1;
-                if(remaining<=0)active.remove(owner);else active.put(owner, remaining);
+                if(!done.compareAndSet(false,true))return;
+                active.computeIfPresent(owner,(key,count) -> count<=1?null:count-1);
             }
         };
         if(!enabled){context.summary("Cascade disabled");return complete;}
@@ -55,38 +64,68 @@ public final class TreeFellerCascade{
             long pos = BlockPos.getRelative(node.pos, dir[0], dir[1], dir[2]);
             if(!chain.claimed.contains(pos))boundaries.add(pos);
         }
+        Queue queue=queues.computeIfAbsent(player,k -> new Queue());
+        try(RegionWork.ReadView ignored=RegionWork.readView()){
         for(long pos : boundaries){
-            // Air/decorations cannot connect trees. Queue only intact external leaves.
-            if(targets.stream().anyMatch(tree -> matches(world, pos, tree.leaves))){
-                pending.add(new Search(world, player, targets, pos, chain));context.decision(DebugLevel.DETAIL,pos,OverlayMark.CASCADE,"Queued external leaf boundary");
+            // Foreign boundaries are inspected asynchronously rather than silently truncating the chain.
+            if(!world.canAccess(pos)||targets.stream().anyMatch(tree -> matches(world,pos,tree.leaves))){
+                queue.pending.add(new Search(world,player,targets,pos,chain));
+                context.decision(DebugLevel.DETAIL,pos,OverlayMark.CASCADE,"Queued external leaf boundary");
             }else context.trace("No cascade leaves at "+DebuggerContext.position(pos));
         }
-        schedule();
+        }
+        schedule(queue);
         return complete;
     }
-    private static void schedule(){
-        if(scheduled||pending.isEmpty())return;
-        scheduled = true;
-        TreeFellerCore.connector.schedule(1, TreeFellerCascade::tick);
+    private static void schedule(Queue queue){
+        if(queue.pending.isEmpty()||!queue.scheduled.compareAndSet(false,true))return;
+        Search first=queue.pending.peek();
+        first.world.schedule(first.start,1,() -> tick(queue));
     }
-    private static void tick(){
-        scheduled = false;
-        int checks = 0, felled = 0;
-        int checkLimit = Math.max(1, TreeFellerCore.config.global.result.cascade.cascade_check_limit);
-        int fellLimit = Math.max(1, TreeFellerCore.config.global.result.cascade.parallel_cascade_limit);
-        while(!pending.isEmpty()&&checks<checkLimit&&felled<fellLimit&&active.getOrDefault(TreeFellerCore.config, 0)<fellLimit){
-            Search search = pending.peek();
-            if(search.config!=TreeFellerCore.config){pending.remove();continue;}
-            if(search.candidates==null){search.scan();checks++;}
-            if(search.candidates.isEmpty()){pending.remove();continue;}
-            search.context.summary("Cascade budgets: checks="+checks+"/"+checkLimit+", felled="+felled+"/"+fellLimit+", active="+active.getOrDefault(TreeFellerCore.config,0));
-            long pos = search.candidates.remove();
-            if(search.chain.claimed.contains(pos))continue;
-            DetectionResult detected = TreeFellerTrigger.detect(search.player, search.world, pos, false, search.targets, true);
-            if(detected!=null&&TreeFellerCutting.cut(search.world, search.player, detected, search.chain)){felled++;search.context.decision(DebugLevel.USER,pos,OverlayMark.CASCADE,"Felled connected tree");}
-            else search.context.decision(DebugLevel.DETAIL,pos,OverlayMark.REJECTED,"Cascade tree detection or cutting refused");
+    private static void tick(Queue queue){
+        boolean handedOff=false;
+        try{
+            ConcurrentLinkedDeque<Search> pending=queue.pending;
+            int checks=0,felled=0;
+            int checkLimit=Math.max(1,TreeFellerCore.config.global.result.cascade.cascade_check_limit);
+            int fellLimit=Math.max(1,TreeFellerCore.config.global.result.cascade.parallel_cascade_limit);
+            while(!pending.isEmpty()&&checks<checkLimit&&felled<fellLimit&&active.getOrDefault(TreeFellerCore.config,0)<fellLimit){
+                Search search=pending.peek();
+                if(search.config!=TreeFellerCore.config){pending.remove();continue;}
+                if(!search.world.canAccess(search.start))break;
+                if(!search.player.canAccess()){
+                    handedOff=true;search.world.coordinate(search.player,() -> tick(queue));return;
+                }
+                long pos;
+                DetectionResult detected;
+                try(RegionWork.AccessCheck access=RegionWork.checkAccess()){
+                    if(search.candidates==null){search.scan();checks++;}
+                    if(access.incomplete()){
+                        handedOff=true;handoff(queue,search);return;
+                    }
+                    if(search.candidates.isEmpty()){pending.remove();continue;}
+                    search.context.summary("Cascade budgets: checks="+checks+"/"+checkLimit+", felled="+felled+"/"+fellLimit+", active="+active.getOrDefault(TreeFellerCore.config,0));
+                    pos=search.candidates.peek();
+                    if(search.chain.claimed.contains(pos)){search.candidates.remove();continue;}
+                    detected=TreeFellerTrigger.detect(search.player,search.world,pos,false,search.targets,true);
+                    if(access.incomplete()){
+                        handedOff=true;handoff(queue,search);return;
+                    }
+                }
+                boolean cut=detected!=null&&TreeFellerCutting.cut(search.world,search.player,detected,search.chain);
+                if(!cut&&RegionWork.current()!=null&&RegionWork.current().retryPlanning)break;
+                search.candidates.remove();
+                if(cut){
+                    felled++;search.context.decision(DebugLevel.USER,pos,OverlayMark.CASCADE,"Felled connected tree");
+                }else search.context.decision(DebugLevel.DETAIL,pos,OverlayMark.REJECTED,"Cascade tree detection or cutting refused");
+            }
+        }finally{
+            if(!handedOff){queue.scheduled.set(false);schedule(queue);}
         }
-        schedule();
+    }
+    private static void handoff(Queue queue,Search search){
+        search.candidates=null;
+        search.world.coordinate(search.player,() -> tick(queue));
     }
     private static boolean matches(IWorldConnector world, long pos, IBlockDefinition[] blocks){
         if(blocks!=null)for(IBlockDefinition block : blocks)if(world.matches(pos, block))return true;
@@ -106,6 +145,7 @@ public final class TreeFellerCascade{
             this.world=world;this.player=player;this.targets=targets;this.start=start;this.chain=chain;
         }
         void scan(){
+            try(RegionWork.ReadView ignored=RegionWork.readView()){
             Set<Long> trunks = new LinkedHashSet<>();
             for(TreeConfiguration tree : targets){
                 DetectionConfiguration detection = TreeFellerConfiguration.getCombinedDetectionConfiguration(tree);
@@ -138,6 +178,7 @@ public final class TreeFellerCascade{
             candidates = new ArrayDeque<>(trunks);
             context.summary("Cascade found "+trunks.size()+" trunk candidates");
             for(long pos : trunks)context.mark(DebugLevel.DETAIL,pos,OverlayMark.CASCADE);
+            }
         }
     }
 }

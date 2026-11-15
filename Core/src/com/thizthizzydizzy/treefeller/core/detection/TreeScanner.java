@@ -1,5 +1,6 @@
 package com.thizthizzydizzy.treefeller.core.detection;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeConfiguration;
+import com.thizthizzydizzy.treefeller.core.concurrent.RegionWork;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeFellerConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.section.DetectionConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.section.detection.DecorationConfiguration;
@@ -35,6 +36,7 @@ public class TreeScanner{
             visit.accept(BlockPos.getRelative(pos,NEIGHBORS_CORNER_X[i],NEIGHBORS_CORNER_Y[i],NEIGHBORS_CORNER_Z[i]));
     }
     public static int step(DebuggerContext context, IWorldConnector world, TreeTree tree, TreeConfiguration treeConfig, ScanMode mode, TreeNodeType type, int sectionId, Consumer<TreeNode> nodeHandler, Predicate<Long> posFilter){
+        if(RegionWork.scanIncomplete())return 0;
         context.info("Step (S:"+sectionId+")", mode, type);
         DetectionConfiguration config = TreeFellerConfiguration.getCombinedDetectionConfiguration(treeConfig);
 

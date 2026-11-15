@@ -1,5 +1,6 @@
 package com.thizthizzydizzy.treefeller.core.cutting;
 import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
+import com.thizthizzydizzy.treefeller.core.concurrent.RegionWork;
 import com.thizthizzydizzy.treefeller.core.breaking.BreakingResult;
 import com.thizthizzydizzy.treefeller.core.breaking.TreeFellerBreaking;
 import com.thizthizzydizzy.treefeller.core.compatibility.CompatibilityContext;
@@ -32,6 +33,7 @@ public class TreeFellerCutting{
     }
     public static boolean cut(IWorldConnector world, IPlayerConnector player, DetectionResult detected,
             TreeFellerCascade.Chain chain){
+        RegionWork.Job job=RegionWork.current();
         DebuggerContext context = TreeFellerDebugger.begin("Cutting", player, world);
         context.at(detected.detected.root.pos);
         List<Long> sourceTrunks = detected.detected.getNodes(TreeNodeType.TRUNK, -1, -1).stream().map(node -> node.pos).collect(Collectors.toList());
@@ -101,6 +103,7 @@ public class TreeFellerCutting{
             context.snapshot(detected.detected,DebugLevel.SUMMARY,OverlayMark.SELECTED);
         }
 
+        if(job!=null&&job.original!=null){TreeNode source=detected.detected.nodeMap.get(job.origin);job.sourceSelected=source!=null&&isCuttable(source);}
         IItemConnector item = player.getTool();
         boolean skipDamage = item.getMaxDurability()==0
                 ||player.getGameMode()==PlayerGameMode.CREATIVE
@@ -157,6 +160,11 @@ public class TreeFellerCutting{
         context.snapshot(detected.detected,DebugLevel.USER,OverlayMark.SELECTED);
         TreeFellerBreaking.PreparedBreak prepared = TreeFellerBreaking.prepare(world, player, detected, nodes, item);
         if(prepared==null)return false;
+        if(job!=null&&!job.commit()){
+            if(job.retryPlanning)context.info("World changed during asynchronous planning; requesting a fresh plan");
+            else context.fail("Tree, tool, or configuration changed during asynchronous planning");
+            return false;
+        }
         TreeFellerCompatibility.fell(compatibility);
         TreeFellerMessages.checks(player,"tree","result.sapling_replant").check("saplings",true,(Object)detected.tree.saplings);
         TreeFellerMessages.checks(player,"tree","result.sapling_replant").check("max_saplings",true,detected.tree.max_saplings);
@@ -204,7 +212,7 @@ public class TreeFellerCutting{
     }
     private static void animate(IWorldConnector world, IPlayerConnector player, DetectionResult detected,
             TreeFellerBreaking.PreparedBreak prepared, List<List<TreeNode>> layers, int index, int delay, ResultConfiguration resultConfig, TriggerConfiguration globalTrigger, Runnable cascadeComplete){
-        TreeFellerCore.connector.schedule(delay, () -> {
+        world.schedule(detected.detected.root.pos,delay, () -> {
             boolean continued = false;
             try{
                 TreeFellerDebugger.begin(DebugPhase.CUTTING,player,world).summary("Animation layer "+(index+1)+"/"+layers.size()+", "+layers.get(index).size()+" blocks");
@@ -242,7 +250,13 @@ public class TreeFellerCutting{
         return roundedCost(total, divisor);
     }
     private static int damageTool(IItemConnector item, IPlayerConnector player, int cost, boolean stacked, DebuggerContext context){
-        if(cost<=0)return 0;
+        if(cost<=0){
+            RegionWork.Job job=RegionWork.current();
+            // Vanilla has already charged the initiating break. Apply the
+            // selected tree's zero cost through the same guarded tool update.
+            if(job!=null&&job.original!=null&&!job.toolApplied)player.setTool(item);
+            return 0;
+        }
         int broken = 0;
         int remaining = item.getCurrentDurability();
         int count = item.getCount();

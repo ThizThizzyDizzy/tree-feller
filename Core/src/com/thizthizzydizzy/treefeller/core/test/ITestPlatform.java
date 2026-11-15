@@ -1,4 +1,5 @@
 package com.thizthizzydizzy.treefeller.core.test;
+import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IItemDefinition;
 import com.thizthizzydizzy.treefeller.core.connector.item.IItemConnector;
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
@@ -11,8 +12,13 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.LongPredicate;
 
-/** Integration hooks only. All calls are made on the server thread. */
+/** Integration hooks only. Calls touching local state run on its owning server thread. */
 public interface ITestPlatform{
+    /** Optional native hooks for verifying independent Folia regions. */
+    default FoliaTestSequences.Hooks folia(){return null;}
+    default void prepareArena(String player,int minX,int minZ,int size){}
+    default void scheduleTest(Runnable action){TreeFellerCore.connector.schedule(1,action);}
+
     /** Observe native output during a real client action. Close removes every hook. */
     TestOutputRecorder recordOutput(String player);
     ItemCapture captureItems(String player);

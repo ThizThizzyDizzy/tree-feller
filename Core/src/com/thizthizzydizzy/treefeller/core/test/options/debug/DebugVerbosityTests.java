@@ -246,7 +246,7 @@ public final class DebugVerbosityTests{
             try{
                 if(arena.world.isMaterial(x,100,2,"spruce_sapling")&&arena.world.isMaterial(x+5,100,2,"spruce_sapling")){
                     finished.complete(null);active=false;
-                }else com.thizthizzydizzy.treefeller.core.TreeFellerCore.connector.schedule(1,this::poll);
+                }else TestArena.schedule(this::poll);
             }catch(Throwable ex){finished.completeExceptionally(ex);active=false;}
         }
     }
