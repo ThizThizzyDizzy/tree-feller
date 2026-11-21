@@ -1,5 +1,7 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.core.connector;
 import com.thizthizzydizzy.treefeller.core.config.structure.section.result.EffectConfiguration;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import java.util.function.Consumer;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -25,9 +27,10 @@ final class BukkitEffectPlayback{
                         String nms="net.minecraft.server."+version+".";
                         java.lang.reflect.Constructor<?> packet=Class.forName(nms+"PacketPlayOutNamedSoundEffect").getConstructor(String.class,double.class,double.class,double.class,float.class,float.class);
                         Class<?> packetType=Class.forName(nms+"Packet");
+                        String nativeSound=Identifiers.nativeName(IdentifierType.SOUND,e.sound);
                         return location -> {
                             try{
-                                Object sound=packet.newInstance(e.sound,location.getX(),location.getY(),location.getZ(),e.volume,e.pitch);
+                                Object sound=packet.newInstance(nativeSound,location.getX(),location.getY(),location.getZ(),e.volume,e.pitch);
                                 for(org.bukkit.entity.Player player : location.getWorld().getPlayers()){
                                     Object handle=player.getClass().getMethod("getHandle").invoke(player);
                                     Object connection=handle.getClass().getField("playerConnection").get(handle);

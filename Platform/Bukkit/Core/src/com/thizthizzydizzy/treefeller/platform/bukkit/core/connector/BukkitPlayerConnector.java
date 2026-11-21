@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Locale;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -170,7 +172,7 @@ public class BukkitPlayerConnector implements IPlayerConnector{
             default: throw new IllegalArgumentException("Unknown marker "+mark);
         }
         if(material!=null){
-            Material custom=Material.matchMaterial(material.replace("minecraft:","").toUpperCase(Locale.ROOT));
+            Material custom=(Material)Identifiers.nativeValue(IdentifierType.BLOCK,material);
             if(custom!=null&&custom.isBlock())selected=custom;
         }
         BukkitConnector.blockData.sendBlockChange(player,new Location(target,BlockPos.getX(pos),BlockPos.getY(pos),BlockPos.getZ(pos)),selected);

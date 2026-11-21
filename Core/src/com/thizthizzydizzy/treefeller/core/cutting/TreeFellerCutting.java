@@ -254,7 +254,7 @@ public class TreeFellerCutting{
             RegionWork.Job job=RegionWork.current();
             // Vanilla has already charged the initiating break. Apply the
             // selected tree's zero cost through the same guarded tool update.
-            if(job!=null&&job.original!=null&&!job.toolApplied)player.setTool(item);
+            if(job==null||job.original==null||!job.toolApplied)player.setTool(item);
             return 0;
         }
         int broken = 0;

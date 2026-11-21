@@ -1,4 +1,5 @@
 package com.thizthizzydizzy.treefeller.core;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.core.config.ConfigReader;
 import com.thizthizzydizzy.treefeller.core.config.ConfigWriter;
 import com.thizthizzydizzy.treefeller.core.config.ISpecialConfigObject;
@@ -17,6 +18,9 @@ public class TreeFellerCore{
     public static void initialize(TreeFellerConnector connector){
         com.thizthizzydizzy.treefeller.core.concurrent.RegionWork.open();
         TreeFellerCore.connector = connector;
+        Identifiers.clear();
+        connector.registerIdentifiers();
+        Identifiers.registerEffectAliases();
         connector.log("Initializing Tree Feller...");
         connector.log("Loading config...");
         config = connector.loadConfig(ConfigReader::read);

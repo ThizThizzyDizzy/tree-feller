@@ -1,6 +1,5 @@
 package com.thizthizzydizzy.treefeller.core.test.options.cutting;
 import com.thizthizzydizzy.mcautotester.mod.core.TestContext;
-import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
 import com.thizthizzydizzy.treefeller.core.concurrent.RegionWork;
 import com.thizthizzydizzy.treefeller.core.connector.item.IItemConnector;
 import com.thizthizzydizzy.treefeller.core.connector.world.BlockPos;
@@ -101,6 +100,7 @@ final class CuttingTestSuite{
         final CompletableFuture<Void> finished = new CompletableFuture<>();
         volatile boolean active = true;
         long firstTick = -1, secondTick = -1, tick;
+        int previousCutLogs;
         ITestPlatform.ItemCapture capture;
         final ITestPlatform hooks;
         AnimationObservation(int x, int delay, ITestPlatform hooks){this.x = x; this.delay = delay;this.hooks=hooks;}
@@ -114,10 +114,13 @@ final class CuttingTestSuite{
                 if(cutLogs>0){
                     int drops=0;
                     for(ITestPlatform.ItemObservation item:capture.items())if(item.material.equals("spruce_log")&&item.x>=x-3&&item.x<=x+3&&item.z>=-1&&item.z<=5)drops+=item.count;
-                    if(drops!=cutLogs)throw new AssertionError("Expected drops for "+cutLogs+" cut logs, got "+drops);
+                    // Sponge publishes scheduled spawns when the native task phase closes.
+                    // Require every previous tick's cut to have its drops, with no extras.
+                    if(drops<previousCutLogs||drops>cutLogs)throw new AssertionError("Expected drops for "+previousCutLogs+" to "+cutLogs+" cut logs, got "+drops);
+                    previousCutLogs=cutLogs;
                     if(firstTick<0)firstTick = tick;
                     if(cutLogs>=2&&secondTick<0)secondTick = tick;
-                    if(cutLogs==8){
+                    if(cutLogs==8&&drops==8){
                         long elapsed = secondTick-firstTick;
                         // Events and scheduled observations can straddle one server tick.
                         if(elapsed<delay-1||elapsed>delay+1)

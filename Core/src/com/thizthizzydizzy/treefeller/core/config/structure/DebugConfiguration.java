@@ -1,4 +1,6 @@
 package com.thizthizzydizzy.treefeller.core.config.structure;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifier;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import com.thizthizzydizzy.treefeller.core.config.legacy.LegacyBukkitOption;
 import com.thizthizzydizzy.treefeller.core.config.ConfigComment;
 import com.thizthizzydizzy.treefeller.core.debug.*;
@@ -23,6 +25,7 @@ public class DebugConfiguration {
     @ConfigComment("Maximum displayed positions per player; bounds packet volume")
     public int overlay_limit = 4096;
     @ConfigComment("Optional semantic marker to Minecraft material mappings, e.g. REJECTED = red_stained_glass")
+    @Identifier(IdentifierType.BLOCK)
     public Map<String, String> overlay_palette = new LinkedHashMap<>();
     @ConfigComment("Step through debug output with the platform next-step trigger")
     public boolean step_through = false;

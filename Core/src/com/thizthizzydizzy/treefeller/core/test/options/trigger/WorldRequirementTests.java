@@ -1,5 +1,7 @@
 package com.thizthizzydizzy.treefeller.core.test.options.trigger;
 import com.thizthizzydizzy.mcautotester.mod.core.TestContext;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import com.thizthizzydizzy.treefeller.core.test.ITestPlatform;
 import com.thizthizzydizzy.treefeller.core.test.OptionTestSuite;
 import com.thizthizzydizzy.treefeller.core.test.TestArena;
@@ -58,7 +60,8 @@ public final class WorldRequirementTests{
     private void biome(OptionTestSuite suite, String name, String list, int index, String biome, boolean allowed){
         suite.add(name, "global.trigger.biomes."+list+" = [PLAINS]", (ctx, platform) -> {
             TestArena.onServer(ctx, () -> {
-                if(!arena.world.biome(index*8, arena.floorY+1, 2).equals(biome))throw new AssertionError("Unexpected fixture biome");
+                String actual=arena.world.biome(index*8, arena.floorY+1, 2);
+                if(!actual.equals(Identifiers.resolve(IdentifierType.BIOME,biome)))throw new AssertionError("Expected fixture biome "+biome+", got "+actual);
                 return null;
             });
             cut(ctx, platform, index, "biomes."+list+"=[PLAINS] | actual="+biome, allowed);
@@ -138,7 +141,7 @@ public final class WorldRequirementTests{
             arena.world.setDaylightCycle(previousCycle);
             if(previousBiomes!=null){
                 for(int x = 0; x<arena.size; x++)for(int z = 0; z<arena.size; z++)
-                    arena.world.setBiome(arena.minX+x, arena.floorY+1, arena.minZ+z, previousBiomes[x*arena.size+z]);
+                    if(previousBiomes[x*arena.size+z]!=null)arena.world.setBiome(arena.minX+x, arena.floorY+1, arena.minZ+z, previousBiomes[x*arena.size+z]);
                 previousBiomes = null;
             }
             return null;

@@ -1,7 +1,5 @@
 package com.thizthizzydizzy.treefeller.core.test.options.breaking;
 import com.thizthizzydizzy.mcautotester.mod.core.TestContext;
-import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
-import com.thizthizzydizzy.treefeller.core.connector.world.BlockPos;
 import com.thizthizzydizzy.treefeller.core.test.*;
 import java.util.*;
 
@@ -91,9 +89,12 @@ final class BreakingTestSuite{
         });
     }
     void await(TestContext ctx,Fixture f){
+        int quiet=0;
         for(int ticks=0;ticks<180;ticks+=2){
             boolean done=TestArena.onServer(ctx,() -> falling(f).isEmpty());
-            if(done)return;
+            // Replacement entities may publish at the end of the native tick.
+            quiet=done?quiet+1:0;
+            if(quiet>=2)return;
             ctx.waitTicks(2);
         }
         throw new AssertionError("Falling entities did not finish");

@@ -1,4 +1,6 @@
 package com.thizthizzydizzy.treefeller.core.config;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifier;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeFellerConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IBlockDefinition;
@@ -96,6 +98,8 @@ public class ConfigReader{
             Object parsedValue = parseConfigValue(rawConfig, key, value, rawType(fieldType), fieldType, field.get(object), path);
             if(parsedValue==null&&field.getType().isPrimitive())
                 throw new IllegalArgumentException("Cannot set a primitive field to null");
+            Identifier identifier=field.getAnnotation(Identifier.class);
+            if(identifier!=null)parsedValue=Identifiers.read(identifier.value(),parsedValue);
             field.set(object, parsedValue);
         }catch(Exception ex){
             throw new IllegalArgumentException("Invalid configuration at "+path+": "+ex.getMessage(), ex);
@@ -146,6 +150,7 @@ public class ConfigReader{
                 // Retain initialized defaults when only part of a section is supplied.
                 Object instance = existing!=null?existing:targetType.getDeclaredConstructor().newInstance();
                 parseInto(rawConfig.getObject(key), instance, genericType, path);
+                if(instance instanceof ISpecialConfigObject)((ISpecialConfigObject)instance).validate();
                 return instance;
             case LIST:
                 ConfigList configList = rawConfig.getList(key);

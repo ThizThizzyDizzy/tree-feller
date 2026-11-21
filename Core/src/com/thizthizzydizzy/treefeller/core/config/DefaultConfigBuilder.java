@@ -72,8 +72,11 @@ public class DefaultConfigBuilder{
         config.global.result.sapling_replant.grasses=grasses.toArray(new IBlockDefinition[0]);
         config.tools = tools.toArray(new ToolConfiguration[0]);
         config.trees = trees.toArray(new TreeConfiguration[0]);
+        // Pre-flattening registries call thin snow snow_layer.
+        IBlockDefinition snowLayer=blocks.get("snow_layer");
+        if(snowLayer==null)snowLayer=blocks.get("snow");
         config.global.detection.decorations = new DecorationConfiguration[]{
-            new DecorationConfiguration(SimpleDirection.UP, false, blocks.get("snow")),
+            new DecorationConfiguration(SimpleDirection.UP, false, snowLayer),
             new DecorationConfiguration(SimpleDirection.SIDE_AND_DOWN, true, blocks.get("vine")),
             new DecorationConfiguration(SimpleDirection.SIDE, false, blocks.get("cocoa"))
         };

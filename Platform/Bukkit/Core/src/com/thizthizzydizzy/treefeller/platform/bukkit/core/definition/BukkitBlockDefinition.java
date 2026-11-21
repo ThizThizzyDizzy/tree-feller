@@ -2,24 +2,32 @@ package com.thizthizzydizzy.treefeller.platform.bukkit.core.definition;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.BlockDefinition;
 import com.thizthizzydizzy.treefeller.platform.bukkit.core.connector.BukkitConnector;
 import org.bukkit.Material;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import org.bukkit.block.Block;
 public class BukkitBlockDefinition extends BlockDefinition{
-    public Material material;
     public BukkitBlockDefinition(){
     }
     public BukkitBlockDefinition(String str){
-        material=Material.matchMaterial(readMaterial(str));
-        if(material==null)throw new IllegalArgumentException("Unknown block material: "+str);
+        material=Identifiers.resolve(IdentifierType.BLOCK,readMaterial(str));
+        validate();
     }
     public BukkitBlockDefinition(Material material){
-        this.material = material;
+        this.material=Identifiers.name(IdentifierType.BLOCK,material);
     }
+    public Material type(){
+        if(material==null)return null;
+        Material type=(Material)Identifiers.nativeValue(IdentifierType.BLOCK,material);
+        if(type==null)throw new IllegalArgumentException("Unknown block material: "+material);
+        return type;
+    }
+    @Override public void validate(){super.validate();type();}
     @Override
     public Object asSimplified(){
-        return simplify(material==null?null:material.toString());
+        return simplify(material==null?null:Identifiers.resolve(IdentifierType.BLOCK,material));
     }
     public boolean matches(Block block){
-        if(material!=null&&material!=block.getType())return false;
+        if(material!=null&&type()!=block.getType())return false;
         return matchesPersistent(BukkitConnector.blockData.getPersistent(block))
                 &&(nbt==null||matchesNbt(BukkitConnector.nbt,BukkitConnector.nbt.block(block)));
     }

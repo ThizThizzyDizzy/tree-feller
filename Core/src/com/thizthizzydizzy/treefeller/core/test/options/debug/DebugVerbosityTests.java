@@ -166,7 +166,7 @@ public final class DebugVerbosityTests{
         ctx.waitTicks(20); // Explicitly requested observation of a paused TRACE step.
         TestArena.onServer(ctx,() -> {hooks.showTestStatus(OptionTestSuite.PLAYER,"debug.step-through = true, level=TRACE | reject that same air position (red glass)");return null;});
         advanceUntil(ctx,player,outputs,o -> o.phase==DebugPhase.DETECTION&&o.mark==OverlayMark.REJECTED&&o.pos!=null&&o.pos==pos);
-        TestArena.onServer(ctx,() -> {requireText(outputs,"actual=AIR");return null;});
+        TestArena.onServer(ctx,() -> {requireText(outputs,"actual=minecraft:air");return null;});
         ctx.waitTicks(20);
         TestArena.onServer(ctx,() -> {hooks.showTestStatus(OptionTestSuite.PLAYER,"debug.step-through = true, level=TRACE | finish the first trunk-neighbor scan layer");return null;});
         DebugLayer current=candidate.layer;
@@ -190,7 +190,7 @@ public final class DebugVerbosityTests{
                 TestTrees.Block block=fixtureBlock(rejected,x);
                 if(block!=null&&block.axis!=null||dx>1||dy>1||dz>1)throw new AssertionError("Invalid rejection in the first trunk scan neighborhood");
             }
-            requireText(outputs,"actual=SPRUCE_LEAVES");
+            requireText(outputs,"actual=minecraft:spruce_leaves");
             return null;
         });
         ctx.waitTicks(20);

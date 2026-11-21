@@ -35,7 +35,7 @@ public final class NbtTests{
                 hooks.equipItem(OptionTestSuite.PLAYER,"iron_axe[custom_data={treefeller:{flag:"+(allowed?"1b":"1")+",values:[I;1,2],entries:[{name:oak,extra:3},{name:birch}],extra:42}}]");return null;
             });
             fixture.after=(ctx,hooks) -> TestArena.onServer(ctx,() -> {
-                if(capture[0].markers().size()!=(allowed?1:0))throw new AssertionError("NBT effect filter should select only the matching tool");
+                if(capture[0].markers().size()!=(allowed?1:0))throw new AssertionError("NBT effect filter expected "+(allowed?1:0)+" marker, got "+capture[0].markers().size());
                 if(!allowed)return null;
                 ITestPlatform.ITestWorld world=hooks.world(OptionTestSuite.PLAYER);
                 IItemDefinition expected=ConfigReader.readFromString("tools=[{item={material=DIAMOND,nbt="+quote(convertedNbt)+"}}]").tools[0].item;

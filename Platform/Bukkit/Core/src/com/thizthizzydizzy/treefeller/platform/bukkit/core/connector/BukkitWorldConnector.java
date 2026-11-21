@@ -1,4 +1,6 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.core.connector;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import org.bukkit.plugin.java.JavaPlugin;
 import com.thizthizzydizzy.treefeller.platform.bukkit.core.TreeFellerBukkit;
 import com.thizthizzydizzy.treefeller.core.breaking.FallVector;
@@ -43,7 +45,7 @@ public class BukkitWorldConnector implements IWorldConnector{
         Consumer<Location> playback=BukkitEffectPlayback.prepare(effect);
         return pos -> playback.accept(block(pos).getLocation().add(.5,.5,.5));
     }
-    @Override public String material(long pos){return block(pos).getType().name();}
+    @Override public String material(long pos){return Identifiers.name(IdentifierType.BLOCK,block(pos).getType());}
     @Override public BlockSnapshot snapshot(long pos){return new NbtBlockSnapshot(BukkitConnector.blockData.snapshot(block(pos)),BukkitConnector.nbt.block(block(pos)));}
     @Override public void setBlock(long pos,BlockSnapshot data){
         NbtBlockSnapshot snapshot=data instanceof NbtBlockSnapshot?(NbtBlockSnapshot)data:null;
@@ -102,7 +104,7 @@ public class BukkitWorldConnector implements IWorldConnector{
     @Override
     public void setBlock(long pos, IBlockDefinition definition){
         BukkitBlockDefinition target=(BukkitBlockDefinition)definition;
-        Material material=target.material;
+        Material material=target.type();
         if(material!=null&&material!=block(pos).getType())block(pos).setType(material,false);
         if(target.appliesNbt(BukkitConnector.nbt))BukkitConnector.nbt.block(block(pos),target.mergeBlockNbt(BukkitConnector.nbt,BukkitConnector.nbt.block(block(pos))));
     }
@@ -120,11 +122,13 @@ public class BukkitWorldConnector implements IWorldConnector{
     }
     @Override
     public String getDimension(){
-        return world.getName();
+        String key=BukkitConnector.identifiers.dimensionKey(world);
+        Identifiers.register(IdentifierType.DIMENSION,key,key,world.getName());
+        return key;
     }
     @Override
     public String getBiome(long pos){
-        return block(pos).getBiome().name();
+        return BukkitConnector.identifiers.biomeKey(block(pos).getBiome());
     }
     @Override
     public boolean matches(long pos, IBlockDefinition definition){

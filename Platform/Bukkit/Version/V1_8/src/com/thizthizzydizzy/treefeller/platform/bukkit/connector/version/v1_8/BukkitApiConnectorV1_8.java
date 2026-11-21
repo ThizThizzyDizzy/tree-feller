@@ -1,4 +1,6 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_8;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import com.thizthizzydizzy.treefeller.core.test.ITestPlatform.ExplosionObservation;
 import com.thizthizzydizzy.treefeller.core.test.TestItem;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.BukkitApiConnector;
@@ -73,11 +75,11 @@ public final class BukkitApiConnectorV1_8 implements BukkitApiConnector {
     }
     @Override
     public String biome(World world, int x, int y, int z) {
-        return world.getBiome(x, z).name();
+        return BukkitConnector.identifiers.biomeKey(world.getBiome(x, z));
     }
     @Override
     public void biome(World world, int x, int y, int z, String biome) {
-        world.setBiome(x, z, Biome.valueOf(biome));
+        world.setBiome(x, z, (Biome)Identifiers.nativeValue(IdentifierType.BIOME,biome));
     }
     @Override
     public boolean gameRule(World world, boolean mobs, Boolean value) {

@@ -1,7 +1,6 @@
 # Project instructions
 
 - All logic, including MCAutoTester tests, belongs in Core. Platform modules are for integration hooks only.
-- Only Bukkit is implemented currently. Leave other platforms unimplemented without explicit guards.
 - Ask about unresolved design assumptions; reuse decisions the user has already made.
 - Follow existing repository patterns for version compatibility; prefer version connectors over reflection trees.
 - Prefer imports over fully qualified class names unless fully qualified names are actually needed.

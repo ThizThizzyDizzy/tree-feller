@@ -4,6 +4,10 @@ import com.thizthizzydizzy.treefeller.core.nbt.NbtCompound;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.Config;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigFactory;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigRenderOptions;
+import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigValueFactory;
+import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigValueType;
+import java.util.Collections;
+import java.util.function.Function;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,9 +42,20 @@ public final class TestItem{
     }
     public String canBreakBlocks(){return components.getValue("can_break.blocks").render(ConfigRenderOptions.concise());}
     /** Fixture semantics stay in Core; the version connector only applies native NBT. */
-    public byte[] legacyCanDestroy(NbtAccess nbt,byte[] original){
+    public byte[] canBreak(NbtAccess nbt,byte[] original,boolean components,boolean flatPredicates){
+        if(!components)return legacyCanDestroy(nbt,original);
         NbtCompound data=NbtCompound.read(original);
-        NbtCompound tag=NbtCompound.read(nbt.parse("{CanDestroy:"+canBreakBlocks()+"}"));
+        String predicate="[{blocks:"+canBreakBlocks()+"}]";
+        NbtCompound patch=NbtCompound.read(nbt.parse("{\"minecraft:can_break\":"+(flatPredicates?predicate:"{predicates:"+predicate+"}")+"}"));
+        return data.withChild("components",data.child("components").merge(patch)).bytes();
+    }
+    public byte[] legacyCanDestroy(NbtAccess nbt,byte[] original){return legacyCanDestroy(nbt,original,Function.identity());}
+    public byte[] legacyCanDestroy(NbtAccess nbt,byte[] original,Function<String,String> identifier){
+        List<String> materials=components.getValue("can_break.blocks").valueType()==ConfigValueType.LIST?components.getStringList("can_break.blocks"):Collections.singletonList(components.getString("can_break.blocks"));
+        List<String> nativeNames=new ArrayList<>();for(String material:materials)nativeNames.add(identifier.apply(material));
+        String blocks=ConfigValueFactory.fromIterable(nativeNames).render(ConfigRenderOptions.concise());
+        NbtCompound data=NbtCompound.read(original);
+        NbtCompound tag=NbtCompound.read(nbt.parse("{CanDestroy:"+blocks+"}"));
         return data.withChild("tag",data.child("tag").merge(tag)).bytes();
     }
 

@@ -1,4 +1,6 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.core.connector;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import com.thizthizzydizzy.treefeller.core.config.DefaultConfigBuilder;
 import com.thizthizzydizzy.treefeller.core.config.ISpecialConfigObject;
 import com.thizthizzydizzy.treefeller.core.config.legacy.LegacyBukkitConfigImporter;
@@ -10,6 +12,7 @@ import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.Config;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigValue;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.BukkitApiConnector;
+import com.thizthizzydizzy.treefeller.platform.bukkit.connector.BukkitIdentifierConnector;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.BukkitBlockDataConnector;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.BukkitNbtConnector;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.BukkitPacketConnector;
@@ -47,6 +50,7 @@ public class BukkitConnector implements TreeFellerConnector{
     private static final String MINECRAFT_VERSION=Bukkit.getBukkitVersion().replaceFirst("^([0-9]+(?:\\.[0-9]+)*).*", "$1");
     public static BukkitBlockDataConnector blockData;
     public static BukkitApiConnector api;
+    public static BukkitIdentifierConnector identifiers;
     public static BukkitPacketConnector packets;
     public static BukkitNbtConnector nbt;
     static{
@@ -78,6 +82,9 @@ public class BukkitConnector implements TreeFellerConnector{
                 .atVersion("1.21.5","1_21_R4").atVersion("1.21.6","1_21_R5").atVersion("1.21.9","1_21_R6")
                 .atVersion("1.21.11","1_21_R7").atVersion("26.1","26_R1").atVersion("26.3","26_R2")
                 .match(MINECRAFT_VERSION);
+        identifiers=findConnector(BukkitIdentifierConnector.class,VersionMatcher.by(VersionMatcher.VersionType.MINECRAFT).ascending("1_8")
+            .atVersion("1.13","1_13").atVersion("1.16","1_16_1").atVersion("1.16.4","1_16_5").atVersion("1.17","1_17_1")
+            .atVersion("1.19","1_19_R1").atVersion("1.20.2","1_20_R2").atVersion("1.21.2","1_21_R2").match(MINECRAFT_VERSION));
         nbt=treefeller.createNbtConnector(nativeVersion);
         packets=treefeller.createPacketConnector(nativeVersion);
         api=treefeller.createApiConnector(VersionMatcher.by(VersionMatcher.VersionType.MINECRAFT).ascending("1_8")
@@ -85,6 +92,7 @@ public class BukkitConnector implements TreeFellerConnector{
             .atVersion("1.21.2","1_21_R2").atVersion("1.21.5","1_21_R4").atVersion("1.21.11","1_21_R7")
             .atVersion("26.1","26_R1").match(MINECRAFT_VERSION));
     }
+    @Override public void registerIdentifiers(){identifiers.register();}
     @Override
     public Path configurationPath(){return new File(treefeller.getDataFolder(), "config.conf").toPath();}
     @Override
@@ -152,11 +160,14 @@ public class BukkitConnector implements TreeFellerConnector{
         Map<String, IBlockDefinition> blocks = new LinkedHashMap<>();
         Map<String, IItemDefinition> items = new LinkedHashMap<>();
         for(Material m : Material.values()){
-            String name = m.toString().toLowerCase(Locale.ROOT);
-            if(m.isBlock())blocks.put(name, new BukkitBlockDefinition(m));
+            String blockKey=identifiers.materialKey(m,true);
+            String itemKey=identifiers.materialKey(m,false);
+            String name = blockKey==null?null:blockKey.replaceFirst("^minecraft:","");
+            if(m.isBlock()&&blockKey!=null)blocks.put(name, new BukkitBlockDefinition(m));
+            if(itemKey==null)continue;
             BukkitItemDefinition item = new BukkitItemDefinition();
-            item.material = m;
-            items.put(name, item);
+            item.material = Identifiers.name(IdentifierType.ITEM,m);
+            items.put(itemKey.replaceFirst("^minecraft:",""), item);
         }
         DefaultConfigBuilder.build(config, blocks, items);
     }

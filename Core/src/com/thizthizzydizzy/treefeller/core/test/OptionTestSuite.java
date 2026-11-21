@@ -2,6 +2,7 @@ package com.thizthizzydizzy.treefeller.core.test;
 import com.thizthizzydizzy.mcautotester.mod.api.MCAutoTesterAPI;
 import com.thizthizzydizzy.mcautotester.mod.core.TestContext;
 import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
+import com.thizthizzydizzy.treefeller.core.event.TreeFellerEvents;
 import com.thizthizzydizzy.treefeller.core.config.ConfigReader;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeFellerConfiguration;
 import java.util.LinkedHashMap;
@@ -35,12 +36,14 @@ public final class OptionTestSuite{
     }
     public void register(ITestPlatform platform){
         MCAutoTesterAPI.register(name, ctx -> {
+            if(skipUnavailable(ctx,platform))return;
             ctx.waitForJoin(PLAYER);
             batch(ctx, platform, scenarios);
             ctx.success();
         }, true);
         for(Map.Entry<String, Scenario> entry : scenarios.entrySet()){
             MCAutoTesterAPI.register(name+"-"+entry.getKey(), ctx -> {
+                if(skipUnavailable(ctx,platform))return;
                 ctx.waitForJoin(PLAYER);
                 Map<String, Scenario> selected = new LinkedHashMap<>();
                 selected.put(entry.getKey(), entry.getValue());
@@ -49,6 +52,19 @@ public final class OptionTestSuite{
             }, true);
         }
     }
+    private boolean skipUnavailable(TestContext ctx,ITestPlatform platform){
+        TestFeature feature=null;
+        if(name.startsWith("treefeller-option-bukkit-"))feature=TestFeature.BUKKIT_INTEGRATION;
+        else if(name.equals("treefeller-option-blocks-nbt"))feature=TestFeature.BUKKIT_PERSISTENT_BLOCK_TAGS;
+        else if(name.equals("treefeller-option-item-custom-model-data"))feature=TestFeature.CUSTOM_MODEL_DATA;
+        else if(name.equals("treefeller-option-detection-block-data-rules-use-leaf-distance"))feature=TestFeature.LEAF_DISTANCE;
+        else if(name.equals("treefeller-option-result-effects-size"))feature=TestFeature.DUST_PARTICLE_SIZE;
+        if(feature==null||platform.supports(feature))return false;
+        String reason="SKIP: "+name+" requires "+feature+", unavailable on this platform/version";
+        ctx.log(reason);
+        ctx.reportResult(true,reason);
+        return true;
+    }
     private void batch(TestContext ctx, ITestPlatform platform, Map<String, Scenario> selected){
         ITestPlatform.ITestWorld world=TestArena.onServer(ctx,() -> platform.world(PLAYER));
         boolean mobSpawning=TestArena.onServer(ctx,() -> {
@@ -56,16 +72,23 @@ public final class OptionTestSuite{
             world.setMobSpawning(false);
             return previous;
         });
-        FoliaTestSequences.Hooks folia=platform.folia();
-        Runnable restoreTicks=folia==null?() -> {}:TestArena.onServer(ctx,folia::freezeRandomTicks);
+        Runnable restoreTicks=null;
         try{
+            restoreTicks=TestArena.onServer(ctx,platform::freezeRandomTicks);
             prepare.run(ctx, platform);
             for(Map.Entry<String, Scenario> entry : selected.entrySet())run(ctx, platform, entry.getKey(), entry.getValue());
             cleanup.run(ctx, platform);
             finish.run(ctx, platform);
         }finally{
             try{cleanup.run(ctx, platform);}
-            finally{TestArena.onServer(ctx,() -> {restoreTicks.run();world.setMobSpawning(mobSpawning);return null;});}
+            finally{
+                Runnable restore=restoreTicks;
+                TestArena.onServer(ctx,() -> {
+                    try{if(restore!=null)restore.run();}
+                    finally{world.setMobSpawning(mobSpawning);}
+                    return null;
+                });
+            }
         }
     }
     private void run(TestContext ctx, ITestPlatform platform, String scenarioName, Scenario scenario){
@@ -76,8 +99,10 @@ public final class OptionTestSuite{
             TreeFellerCore.config = fresh;
             return old;
         });
+        long failures=TreeFellerEvents.failureCount();
         try{
             scenario.test.run(ctx, platform);
+            if(TreeFellerEvents.failureCount()!=failures)throw new AssertionError("Event listener failed during "+name+" / "+scenarioName,TreeFellerEvents.lastFailure());
             ctx.log("PASS: "+name+" / "+scenarioName);
         }finally{
             TestArena.onServer(ctx, () -> {TreeFellerCore.config = previous; return null;});

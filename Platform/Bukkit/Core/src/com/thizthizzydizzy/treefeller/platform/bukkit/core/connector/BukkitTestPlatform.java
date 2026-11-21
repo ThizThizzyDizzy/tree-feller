@@ -314,7 +314,7 @@ public class BukkitTestPlatform implements ITestPlatform{
         @Override public void setFullTime(long ticks){global(() -> world.setFullTime(ticks));}
         @Override public boolean daylightCycle(){return BukkitConnector.api.gameRule(world,false,null);}
         @Override public void setDaylightCycle(boolean enabled){global(() -> BukkitConnector.api.gameRule(world,false,enabled));}
-        @Override public String dimension(){return world.getName();}
+        @Override public String dimension(){return BukkitConnector.identifiers.dimensionKey(world);}
         @Override public String biome(int x,int y,int z){return BukkitConnector.api.biome(world,x,y,z);}
         @Override public void setBiome(int x,int y,int z,String biome){BukkitConnector.api.biome(world,x,y,z,biome);}
         @Override public boolean mobSpawning(){return BukkitConnector.api.gameRule(world,true,null);}

@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.function.Function;
 public interface TreeFellerConnector{
+    /** Supply native resource keys and platform aliases before configuration is parsed. */
+    default void registerIdentifiers(){}
     /** Location of the active configuration; serialization belongs to Core. */
     public Path configurationPath();
     public void log(String text);

@@ -34,6 +34,8 @@ public final class TestArena{
     public static TestArena setup(TestContext ctx, ITestPlatform platform, String player, int minX, int minZ, int size, int floorY){
         ctx.log("Preparing a sky arena with clear columns to the build ceiling");
         platform.prepareArena(player,minX-32,minZ-32,size+64);
+        // Initial teleports can outlast a survival fall onto the original terrain.
+        onServer(ctx,() -> {platform.preparePlayer(player,false);return null;});
         ctx.teleportPlayer(player,minX+size/2+.5,floorY+1,minZ+size/2+.5,0.0,0.0);
         TestArena arena = onServer(ctx, () -> {
             ITestPlatform.ITestWorld world = platform.world(player);

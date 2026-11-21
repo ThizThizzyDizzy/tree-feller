@@ -1,4 +1,6 @@
 package com.thizthizzydizzy.treefeller.core.config;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifier;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeFellerConfiguration;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -28,6 +30,8 @@ public class ConfigWriter{
             Field field = fields[i];
             try{
                 Object value = field.get(obj);
+                Identifier identifier=field.getAnnotation(Identifier.class);
+                if(identifier!=null)value=Identifiers.normalize(identifier.value(),value);
                 ConfigComment comment = field.getAnnotation(ConfigComment.class);
                 if(comment!=null){
                     if(i>0)sb.append("\n");

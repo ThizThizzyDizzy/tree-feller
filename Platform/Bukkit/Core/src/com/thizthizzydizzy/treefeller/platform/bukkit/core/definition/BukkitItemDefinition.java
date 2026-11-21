@@ -1,5 +1,4 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.core.definition;
-import com.thizthizzydizzy.treefeller.core.config.ConfigComment;
 import com.thizthizzydizzy.treefeller.core.config.structure.general.DualList;
 import com.thizthizzydizzy.treefeller.core.config.structure.general.VariableIntegerRange;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.EnchantmentRange;
@@ -7,15 +6,14 @@ import com.thizthizzydizzy.treefeller.core.config.structure.special.ItemDefiniti
 import com.thizthizzydizzy.treefeller.platform.bukkit.core.connector.BukkitConnector;
 import com.thizthizzydizzy.treefeller.platform.bukkit.core.connector.BukkitEnchantments;
 import org.bukkit.Material;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 public class BukkitItemDefinition extends ItemDefinition{
-    @ConfigComment("An item ID or item tag")
-    public Material material;
-
     public VariableIntegerRange durability;
 
     public DualList<String> custom_name;
@@ -29,13 +27,20 @@ public class BukkitItemDefinition extends ItemDefinition{
     public BukkitItemDefinition(){
     }
     public BukkitItemDefinition(String str){
-        material = Material.matchMaterial(readMaterial(str));
-        if(material==null)throw new IllegalArgumentException("Unknown item material: "+str);
+        material=Identifiers.resolve(IdentifierType.ITEM,readMaterial(str));
+        type();
     }
+    public Material type(){
+        if(material==null)return null;
+        Material type=(Material)Identifiers.nativeValue(IdentifierType.ITEM,material);
+        if(type==null)throw new IllegalArgumentException("Unknown item material: "+material);
+        return type;
+    }
+    @Override public void validate(){type();}
     @Override
     public Object asSimplified(){
         if(nbt==null&&durability==null&&custom_name==null&&lore==null&&custom_model_data==null&&attributes==null&&enchantments==null)
-            return material==null?null:material.toString();
+            return material==null?null:Identifiers.resolve(IdentifierType.ITEM,material);
         return this;
     }
     @Override
@@ -44,9 +49,9 @@ public class BukkitItemDefinition extends ItemDefinition{
     protected ItemDefinition copyIdentity(){BukkitItemDefinition copy=new BukkitItemDefinition();copy.material=material;return copy;}
     public boolean matches(ItemStack stack){
         if(stack==null||stack.getType()==Material.AIR)
-            return (material==null||material==Material.AIR)&&durability==null&&custom_name==null
+            return (material==null||type()==Material.AIR)&&durability==null&&custom_name==null
                     &&lore==null&&custom_model_data==null&&attributes==null&&enchantments==null&&nbt==null;
-        if(material!=null&&material!=stack.getType())return false;
+        if(material!=null&&type()!=stack.getType())return false;
         if(durability!=null&&!durability.matches(0, stack.getType().getMaxDurability(), stack.getType().getMaxDurability()-stack.getDurability()))
             return false;
 

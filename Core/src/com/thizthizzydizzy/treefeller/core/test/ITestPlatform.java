@@ -14,8 +14,14 @@ import java.util.function.LongPredicate;
 
 /** Integration hooks only. Calls touching local state run on its owning server thread. */
 public interface ITestPlatform{
+    default boolean supports(TestFeature feature){return true;}
     /** Optional native hooks for verifying independent Folia regions. */
     default FoliaTestSequences.Hooks folia(){return null;}
+    /** Keep fixture leaves and crops stable while an option suite runs. */
+    default Runnable freezeRandomTicks(){
+        FoliaTestSequences.Hooks hooks=folia();
+        return hooks==null?() -> {}:hooks.freezeRandomTicks();
+    }
     default void prepareArena(String player,int minX,int minZ,int size){}
     default void scheduleTest(Runnable action){TreeFellerCore.connector.schedule(1,action);}
 

@@ -1,4 +1,7 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_13;
+import com.thizthizzydizzy.treefeller.platform.bukkit.core.definition.BukkitItemDefinition;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.core.connector.world.BlockAxis;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.BukkitBlockDataConnector;
 import java.util.Collection;
@@ -12,41 +15,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 public class BukkitBlockDataConnectorV1_13 implements BukkitBlockDataConnector{
     @Override public java.util.function.Consumer<Location> prepareParticle(com.thizthizzydizzy.treefeller.core.config.structure.section.result.EffectConfiguration e){
-        String name=e.particle.toUpperCase(java.util.Locale.ROOT);
-        org.bukkit.Particle particle;
-        try{particle=org.bukkit.Particle.valueOf(name);}
-        catch(IllegalArgumentException ex){
-            // Bukkit renamed these particles in 1.20.5; keep v1 configurations usable.
-            switch(name){
-                case "REDSTONE": name="DUST"; break;
-                case "ITEM_CRACK": name="ITEM"; break;
-                case "BLOCK_CRACK": case "BLOCK_DUST": name="BLOCK"; break;
-                case "EXPLOSION_NORMAL": name="POOF"; break;
-                case "EXPLOSION_LARGE": name="EXPLOSION"; break;
-                case "EXPLOSION_HUGE": name="EXPLOSION_EMITTER"; break;
-                case "SMOKE_NORMAL": name="SMOKE"; break;
-                case "SMOKE_LARGE": name="LARGE_SMOKE"; break;
-                case "FIREWORKS_SPARK": name="FIREWORK"; break;
-                case "WATER_BUBBLE": name="BUBBLE"; break;
-                case "WATER_SPLASH": name="SPLASH"; break;
-                case "WATER_WAKE": name="FISHING"; break;
-                case "VILLAGER_HAPPY": name="HAPPY_VILLAGER"; break;
-                case "VILLAGER_ANGRY": name="ANGRY_VILLAGER"; break;
-                case "ENCHANTMENT_TABLE": name="ENCHANT"; break;
-                case "CRIT_MAGIC": name="ENCHANTED_HIT"; break;
-                case "SPELL": name="EFFECT"; break;
-                case "SPELL_INSTANT": name="INSTANT_EFFECT"; break;
-                case "SPELL_WITCH": name="WITCH"; break;
-                case "TOWN_AURA": name="MYCELIUM"; break;
-                case "SNOWBALL": case "SNOW_SHOVEL": name="ITEM_SNOWBALL"; break;
-                case "SLIME": name="ITEM_SLIME"; break;
-                case "DRIP_WATER": name="DRIPPING_WATER"; break;
-                case "DRIP_LAVA": name="DRIPPING_LAVA"; break;
-                case "WATER_DROP": name="RAIN"; break;
-                default: throw ex;
-            }
-            particle=org.bukkit.Particle.valueOf(name);
-        }
+        org.bukkit.Particle particle=(org.bukkit.Particle)Identifiers.nativeValue(IdentifierType.PARTICLE,e.particle);
+        if(particle==null)throw new IllegalArgumentException("Unknown particle: "+e.particle);
         Object extra=null;
         Class<?> data=particle.getDataType();
         if(data==org.bukkit.Particle.DustOptions.class){
@@ -54,7 +24,7 @@ public class BukkitBlockDataConnectorV1_13 implements BukkitBlockDataConnector{
             extra=new org.bukkit.Particle.DustOptions(org.bukkit.Color.fromRGB((int)e.r,(int)e.g,(int)e.b),e.size);
         }else if(data==ItemStack.class){
             if(e.item==null)throw new IllegalArgumentException("Particle item is required");
-            Material material=((com.thizthizzydizzy.treefeller.platform.bukkit.core.definition.BukkitItemDefinition)e.item).material;
+            Material material=((BukkitItemDefinition)e.item).type();
             if(material==null||material==Material.AIR)throw new IllegalArgumentException("Invalid particle item: "+e.item);
             extra=((com.thizthizzydizzy.treefeller.platform.bukkit.core.connector.BukkitItemConnector)new com.thizthizzydizzy.treefeller.platform.bukkit.core.connector.BukkitItemConnector(new ItemStack(material)).convert(e.item)).getStack();
         }else if(data==BlockData.class){

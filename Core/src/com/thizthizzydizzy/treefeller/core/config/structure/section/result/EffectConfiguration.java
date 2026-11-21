@@ -1,4 +1,6 @@
 package com.thizthizzydizzy.treefeller.core.config.structure.section.result;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifier;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 
 public class EffectConfiguration{
     public float chance = 1;
@@ -8,15 +10,18 @@ public class EffectConfiguration{
     public com.thizthizzydizzy.treefeller.core.config.ISpecialConfigObject[] filter = new com.thizthizzydizzy.treefeller.core.config.structure.special.IBlockDefinition[0];
     
     // particles
+    @Identifier(IdentifierType.PARTICLE)
     public String particle;
     public float x, y, z, dx, dy, dz, speed;
     public int count = 1;
     public float r, g, b;
     public float size = 1;
     public com.thizthizzydizzy.treefeller.core.config.structure.special.IItemDefinition item;
+    @Identifier(IdentifierType.BLOCK)
     public String block;
     
     // sounds
+    @Identifier(IdentifierType.SOUND)
     public String sound;
     public float volume = 1, pitch = 1;
     

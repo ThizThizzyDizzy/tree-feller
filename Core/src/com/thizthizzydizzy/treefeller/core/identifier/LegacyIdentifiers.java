@@ -1,0 +1,36 @@
+package com.thizthizzydizzy.treefeller.core.identifier;
+import java.util.UUID;
+/** Resource names for registries that older Minecraft releases represented numerically. */
+public final class LegacyIdentifiers{
+    private LegacyIdentifiers(){}
+    public static String enchantment(int id){
+        switch(id){
+            case 0:return "minecraft:protection";case 1:return "minecraft:fire_protection";
+            case 2:return "minecraft:feather_falling";case 3:return "minecraft:blast_protection";
+            case 4:return "minecraft:projectile_protection";case 5:return "minecraft:respiration";
+            case 6:return "minecraft:aqua_affinity";case 7:return "minecraft:thorns";
+            case 8:return "minecraft:depth_strider";case 9:return "minecraft:frost_walker";
+            case 10:return "minecraft:binding_curse";case 16:return "minecraft:sharpness";
+            case 17:return "minecraft:smite";case 18:return "minecraft:bane_of_arthropods";
+            case 19:return "minecraft:knockback";case 20:return "minecraft:fire_aspect";
+            case 21:return "minecraft:looting";case 22:return "minecraft:sweeping";
+            case 32:return "minecraft:efficiency";case 33:return "minecraft:silk_touch";
+            case 34:return "minecraft:unbreaking";case 35:return "minecraft:fortune";
+            case 48:return "minecraft:power";case 49:return "minecraft:punch";
+            case 50:return "minecraft:flame";case 51:return "minecraft:infinity";
+            case 61:return "minecraft:luck_of_the_sea";case 62:return "minecraft:lure";
+            case 70:return "minecraft:mending";case 71:return "minecraft:vanishing_curse";
+            default:return null;
+        }
+    }
+    public static String dimension(String world,String primary,String type,UUID id){
+        String key=Identifiers.qualify(type);
+        if(world.equals(primary))return key;
+        if(world.equals(primary+"_nether")&&(key.equals("minecraft:the_nether")||key.equals("minecraft:nether")))return key;
+        if(world.equals(primary+"_the_end")&&(key.equals("minecraft:the_end")||key.equals("minecraft:end")))return key;
+        return customDimension(world,id);
+    }
+    public static String customDimension(String world,UUID id){
+        return Identifiers.qualify(world.replaceAll("[^A-Za-z0-9_./-]","_")+"_"+id);
+    }
+}

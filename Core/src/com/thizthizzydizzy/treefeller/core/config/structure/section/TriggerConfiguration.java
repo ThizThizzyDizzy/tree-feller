@@ -1,4 +1,6 @@
 package com.thizthizzydizzy.treefeller.core.config.structure.section;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifier;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import com.thizthizzydizzy.treefeller.core.config.legacy.LegacyBukkitOption;
 import com.thizthizzydizzy.treefeller.core.config.ConfigComment;
 import com.thizthizzydizzy.treefeller.core.config.globaldefault.ConfigGlobalDefaultBoolean;
@@ -105,6 +107,7 @@ public class TriggerConfiguration{
     @LegacyBukkitOption(value = "world-blacklist",
             scopes = {LegacyBukkitOption.Scope.GLOBAL, LegacyBukkitOption.Scope.TOOL, LegacyBukkitOption.Scope.TREE},
             conversion = LegacyBukkitOption.Conversion.WORLDS)
+    @Identifier(IdentifierType.DIMENSION)
     public DualList<String> dimensions;
 
     @ConfigComment("Biomes where tree felling is allowed")
@@ -114,5 +117,6 @@ public class TriggerConfiguration{
     @LegacyBukkitOption(value = "biome-blacklist",
             scopes = {LegacyBukkitOption.Scope.GLOBAL, LegacyBukkitOption.Scope.TOOL, LegacyBukkitOption.Scope.TREE},
             conversion = LegacyBukkitOption.Conversion.BIOMES)
+    @Identifier(IdentifierType.BIOME)
     public DualList<String> biomes;
 }

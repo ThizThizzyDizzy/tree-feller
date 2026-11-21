@@ -1,4 +1,6 @@
 package com.thizthizzydizzy.treefeller.core.trigger;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
 import com.thizthizzydizzy.treefeller.core.concurrent.RegionWork;
 import com.thizthizzydizzy.treefeller.core.message.TreeFellerMessages;
@@ -120,7 +122,7 @@ public class TreeFellerTrigger{
             return false;
         if(config.moon_phase!=null&&!messages.check("moon_phase", context.check("Moon Phase",world.getMoonPhase(),config.moon_phase,config.moon_phase.matches(world.getMoonPhase())), world.getMoonPhase(), config.moon_phase))
             return false;
-        if(config.dimensions!=null&&!messages.check("dimensions", context.check("Dimensions",world.getDimension(),config.dimensions,config.dimensions.applySingle(world.getDimension())), world.getDimension(), config.dimensions))
+        if(config.dimensions!=null&&!messages.check("dimensions", context.check("Dimensions",world.getDimension(),config.dimensions,Identifiers.matches(IdentifierType.DIMENSION,config.dimensions,world.getDimension())), world.getDimension(), config.dimensions))
             return false;
         if(config.biomes!=null&&!messages.check("biomes", context.check("Biomes",world.getBiome(pos),config.biomes,config.biomes.applySingle(world.getBiome(pos))), world.getBiome(pos), config.biomes))
             return false;

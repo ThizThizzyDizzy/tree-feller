@@ -17,7 +17,7 @@
         {
             "id": "treefeller",
             "name": "Tree Feller",
-            "entrypoint": "com.thizthizzydizzy.treefeller.platform.sponge.version.v17.TreeFellerSponge"
+            "entrypoint": "com.thizthizzydizzy.treefeller.platform.sponge.version.v8.TreeFellerSponge"
         }
     ]
 }

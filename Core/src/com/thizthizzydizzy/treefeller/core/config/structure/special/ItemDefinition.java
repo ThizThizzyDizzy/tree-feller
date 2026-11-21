@@ -1,5 +1,7 @@
 package com.thizthizzydizzy.treefeller.core.config.structure.special;
 import com.thizthizzydizzy.treefeller.core.config.ConfigComment;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifier;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.Map;
@@ -7,6 +9,9 @@ import java.util.LinkedHashMap;
 import com.thizthizzydizzy.treefeller.core.config.structure.general.DualList;
 /** Platform-independent item metadata requirements. */
 public abstract class ItemDefinition extends com.thizthizzydizzy.treefeller.core.nbt.NbtDefinition implements IItemDefinition{
+    @Identifier(IdentifierType.ITEM)
+    @ConfigComment("A item resource identifier; omitted namespaces default to minecraft. Native platform aliases are accepted.")
+    public String material;
     @ConfigComment("Allowed and refused integer custom model data values; absent data is distinct from zero")
     public DualList<Integer> custom_model_data;
 

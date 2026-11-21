@@ -1,4 +1,6 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.core.connector;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IItemDefinition;
 import com.thizthizzydizzy.treefeller.core.connector.item.IItemConnector;
 import com.thizthizzydizzy.treefeller.platform.bukkit.core.definition.BukkitItemDefinition;
@@ -25,7 +27,7 @@ public class BukkitItemConnector implements IItemConnector{
     public IItemConnector convert(IItemDefinition definition){
         BukkitItemDefinition target = (BukkitItemDefinition)definition;
         ItemStack copy = stack.clone();
-        if(target.material!=null)copy.setType(target.material);
+        if(target.material!=null)copy.setType(target.type());
         if(target.nbt!=null)copy=BukkitConnector.nbt.item(copy,target.mergeItemNbt(BukkitConnector.nbt,
                 BukkitConnector.nbt.item(copy),BukkitConnector.nbt.itemDataKey()));
         return new BukkitItemConnector(copy);
@@ -50,7 +52,7 @@ public class BukkitItemConnector implements IItemConnector{
     }
     @Override
     public Object getItemId(){
-        return stack==null?Material.AIR.toString():stack.getType().toString();
+        return Identifiers.name(IdentifierType.ITEM,stack==null?Material.AIR:stack.getType());
     }
     @Override
     public int getMaxDurability(){

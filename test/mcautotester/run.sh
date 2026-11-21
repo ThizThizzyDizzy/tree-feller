@@ -6,6 +6,13 @@ local_config="$project_dir/test/mcautotester/local.env"
 if [[ -f "$local_config" ]]; then
     source "$local_config"
 fi
+if [[ -n "${TREEFELLER_SPONGE_TARGETS:-}" ]]; then
+    MCAUTOTESTER_TARGETS="$TREEFELLER_SPONGE_TARGETS"
+fi
+if [[ -z "${MCAUTOTESTER_HOST:-}" ]]; then
+    printf '%s\n' 'A remote MCAutoTester host is required; configure test/mcautotester/local.env or MCAUTOTESTER_HOST.' >&2
+    exit 2
+fi
 runner_home=${MCAUTOTESTER_HOME:-"$project_dir/../MCAutoTester/dist"}
 runner_home=$(cd -- "$runner_home" && pwd)
 if (($# == 0)); then
@@ -138,9 +145,7 @@ cd -- "$run_dir"
 
 {
     printf 'test'
-    if [[ -n "${MCAUTOTESTER_HOST:-}" ]]; then
-        printf ' -h "%s"' "$MCAUTOTESTER_HOST"
-    fi
+    printf ' -h "%s"' "$MCAUTOTESTER_HOST"
     read -r -a targets <<< "${MCAUTOTESTER_TARGETS:-${MCAUTOTESTER_TARGET:-paper:1.21.5}}"
     printf ' -s "%s"' "${targets[@]}"
     printf ' -p "%s" -c' "$project_dir/Builder/dist/treefeller-DEV.jar"

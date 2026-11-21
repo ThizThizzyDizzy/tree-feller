@@ -1,5 +1,4 @@
 package com.thizthizzydizzy.treefeller.core.breaking;
-import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
 import com.thizthizzydizzy.treefeller.core.concurrent.RegionWork;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeFellerConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.section.BreakingConfiguration;
@@ -253,6 +252,7 @@ public class TreeFellerBreaking{
                 plan.handle.remove();
                 plan.handle=world.spawnFallingBlock(below,plan.data,new FallVector(0,downward,0),
                         (p,d) -> impact(plan,p,d),p -> finish(plan,p,true,0));
+                watch(plan,0);
             }else finish(plan,target,false,Math.max(fallDistance,(float)(plan.peak-BlockPos.getY(target))));
         }
         private void watch(BlockPlan plan,int ticks){

@@ -1,4 +1,7 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_8;
+import com.thizthizzydizzy.treefeller.platform.bukkit.core.definition.BukkitItemDefinition;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.core.connector.world.BlockAxis;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.BukkitBlockDataConnector;
 import java.util.Collection;
@@ -14,12 +17,13 @@ public class BukkitBlockDataConnectorV1_8 implements BukkitBlockDataConnector{
             version=version.substring(version.lastIndexOf('.')+1);
             String nms="net.minecraft.server."+version+".";
             Class particleClass=Class.forName(nms+"EnumParticle");
-            Object particle=Enum.valueOf(particleClass,e.particle.toUpperCase(java.util.Locale.ROOT));
+            Object particle=Identifiers.nativeValue(IdentifierType.PARTICLE,e.particle);
+            if(particle==null)throw new IllegalArgumentException("Unknown particle: "+e.particle);
             java.lang.reflect.Constructor<?> constructor=Class.forName(nms+"PacketPlayOutWorldParticles").getConstructor(
                     particleClass,boolean.class,float.class,float.class,float.class,float.class,float.class,float.class,float.class,int.class,int[].class);
             int[] data=new int[0];
-            if(e.particle.equalsIgnoreCase("ITEM_CRACK"))data=new int[]{((com.thizthizzydizzy.treefeller.platform.bukkit.core.definition.BukkitItemDefinition)e.item).material.getId(),0};
-            if(e.particle.equalsIgnoreCase("BLOCK_CRACK")||e.particle.equalsIgnoreCase("BLOCK_DUST"))data=new int[]{Material.matchMaterial(e.block).getId()};
+            if(((Enum<?>)particle).name().equals("ITEM_CRACK"))data=new int[]{((BukkitItemDefinition)e.item).type().getId(),0};
+            if(((Enum<?>)particle).name().equals("BLOCK_CRACK")||((Enum<?>)particle).name().equals("BLOCK_DUST"))data=new int[]{((Material)Identifiers.nativeValue(IdentifierType.BLOCK,e.block)).getId()};
             final int[] payload=data;
             return location -> {
                 try{
