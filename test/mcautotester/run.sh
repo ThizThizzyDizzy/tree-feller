@@ -16,7 +16,7 @@ fi
 runner_home=${MCAUTOTESTER_HOME:-"$project_dir/../MCAutoTester/dist"}
 runner_home=$(cd -- "$runner_home" && pwd)
 if (($# == 0)); then
-    set -- treefeller-option-bukkit-send-block-break-events treefeller-option-controls-commands treefeller-option-controls-config \
+    set -- treefeller-option-trees-defaults treefeller-option-bukkit-send-block-break-events treefeller-option-controls-commands treefeller-option-controls-config \
         treefeller-option-blocks-nbt treefeller-option-item-nbt treefeller-option-blocks-persistent treefeller-option-messages-chat treefeller-option-messages-actionbar \
         treefeller-option-debug-text-level \
         treefeller-option-debug-overlay-level \

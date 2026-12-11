@@ -27,7 +27,7 @@ public class BukkitBlockDefinition extends BlockDefinition{
         return simplify(material==null?null:Identifiers.resolve(IdentifierType.BLOCK,material));
     }
     public boolean matches(Block block){
-        if(material!=null&&type()!=block.getType())return false;
+        if(material!=null&&!BukkitConnector.blockData.matchesMaterial(block,type(),material))return false;
         return matchesPersistent(BukkitConnector.blockData.getPersistent(block))
                 &&(nbt==null||matchesNbt(BukkitConnector.nbt,BukkitConnector.nbt.block(block)));
     }

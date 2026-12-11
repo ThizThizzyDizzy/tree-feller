@@ -16,18 +16,25 @@ public final class FixtureOptionTestSuite{
         suite = new OptionTestSuite(option).lifecycle(this::prepare, this::finish, this::cleanup);
     }
     public Fixture add(String name, String config){
-        Fixture f = new Fixture(4+(fixtures.size()%4)*16, 6+(fixtures.size()/4)*16);
-        fixtures.add(f);
         String base = "trees = [{ trunk = [spruce_log], leaves = [spruce_leaves], roots = [oak_log] }]\n"
                 +"global.criteria.required_leaves = null\n"
                 +"global.detection.secondary_tree_verification = false\n"
                 +"global.result.leaves_drop_chance = 0\n";
-        suite.add(name, base+config, (ctx, hooks) -> {
+        return add(name, base+config, config);
+    }
+    public Fixture addWithDefaults(String name){
+        return add(name, "", "default configuration");
+    }
+    private Fixture add(String name, String config, String description){
+        Fixture f = new Fixture(4+(fixtures.size()%4)*16, 6+(fixtures.size()/4)*16);
+        fixtures.add(f);
+        suite.add(name, config, (ctx, hooks) -> {
             try{
                 ctx.teleportPlayer(OptionTestSuite.PLAYER, f.x+f.cutX+.5, arena.floorY+1, f.z+f.cutZ-3.5, 0.0, 0.0);
                 TestArena.onServer(ctx, () -> {hooks.preparePlayer(OptionTestSuite.PLAYER, true); return null;});
                 f.before.run(ctx, hooks);
-                TestArena.onServer(ctx, () -> {hooks.showTestStatus(OptionTestSuite.PLAYER, option+" | "+name+" | "+(f.description==null?config.replace('\n', ' '):f.description)); return null;});
+                TestArena.onServer(ctx, () -> {hooks.showTestStatus(OptionTestSuite.PLAYER, option+" | "+name+" | "+(f.description==null?description.replace('\n', ' '):f.description)); return null;});
+                ctx.waitTicks(5);
                 ctx.breakBlock(f.x+f.cutX, arena.floorY+1+f.cutY, f.z+f.cutZ);
                 if(f.allowed)arena.assertLogsRemoved(f.tree, f.x, f.z);
                 else TestArena.onServer(ctx, () -> {
@@ -63,6 +70,7 @@ public final class FixtureOptionTestSuite{
         for(Map.Entry<TestTrees.Tree,List<int[]>> e : groups.entrySet())arena.spawnAll(e.getKey(), e.getValue().toArray(new int[0][]));
         TestArena.onServer(ctx, () -> {
             for(Fixture f : fixtures)for(Probe b : f.blocks)arena.world.setBlock(f.x+b.x, arena.floorY+1+b.y, f.z+b.z, b.material, b.axis, b.distance);
+            hooks.preparePlayer(OptionTestSuite.PLAYER, true);
             return null;
         });
     }

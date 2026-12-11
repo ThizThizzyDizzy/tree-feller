@@ -4,6 +4,9 @@ import com.thizthizzydizzy.treefeller.platform.bukkit.core.connector.BukkitLegac
 import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import com.thizthizzydizzy.treefeller.core.identifier.LegacyIdentifiers;
+import com.thizthizzydizzy.treefeller.core.identifier.LegacyIdentifiers.WoodVariant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -25,12 +28,23 @@ public final class BukkitIdentifierConnectorV1_8 implements BukkitIdentifierConn
     }
     @Override public String dimensionKey(World world){return LegacyIdentifiers.dimension(world.getName(),Bukkit.getWorlds().get(0).getName(),world.getEnvironment()==World.Environment.NETHER?"the_nether":world.getEnvironment()==World.Environment.THE_END?"the_end":"overworld",world.getUID());}
     @Override public String biomeKey(Biome biome){return Identifiers.resolve(IdentifierType.BIOME,biome.name());}
+    @Override public Map<String,Material> materialVariants(IdentifierType type){
+        Map<String,Material> variants = new LinkedHashMap<>();
+        LegacyIdentifiers.woodVariants().forEach((key,variant) -> {
+            Material material=(Material)Identifiers.nativeValue(type,variant.nativeKey);
+            if(material!=null)variants.put(key,material);
+        });
+        return variants;
+    }
+    @Override public WoodVariant woodVariant(String key){return LegacyIdentifiers.woodVariant(key);}
     @Override public void register(){
         for(Material material:Material.values()){
             String block=material.isBlock()?materialKey(material,true):null,item=materialKey(material,false);
             if(block!=null)Identifiers.register(IdentifierType.BLOCK,block,material,material.name(),material.name().replace('_',' '),Integer.toString(material.getId()));
             if(item!=null)Identifiers.register(IdentifierType.ITEM,item,material,material.name(),material.name().replace('_',' '),Integer.toString(material.getId()));
         }
+        for(IdentifierType type : new IdentifierType[]{IdentifierType.BLOCK,IdentifierType.ITEM})
+            materialVariants(type).forEach((key,material) -> Identifiers.registerVariant(type,key,material));
         for(Biome biome:Biome.values()){
             String key=Identifiers.qualify(biome.name());
             if(key!=null)Identifiers.register(IdentifierType.BIOME,key,biome,biome.name());
