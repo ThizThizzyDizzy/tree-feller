@@ -105,8 +105,14 @@ public class TreeFellerBreaking{
         public void toolEffects(boolean broken){effects.tool(broken);}
         public synchronized BreakingResult apply(List<TreeNode> nodes){
             Map<Long,List<IItemConnector>> immediate=new LinkedHashMap<>();
-            List<BlockPlan> selected=new ArrayList<>();
-            for(TreeNode node : nodes){
+            // Remove decorations (children before parents), then leaves, then trunk so
+            // neighbor physics updates adjacent trees without detaching this tree's own blocks.
+            List<TreeNode> removalOrder=new ArrayList<>(nodes.size());
+            for(int i=nodes.size()-1;i>=0;i--)if(nodes.get(i).type==TreeNodeType.DECORATION)removalOrder.add(nodes.get(i));
+            for(TreeNode node : nodes)if(node.type==TreeNodeType.LEAVES)removalOrder.add(node);
+            for(TreeNode node : nodes)if(node.type!=TreeNodeType.DECORATION&&node.type!=TreeNodeType.LEAVES)removalOrder.add(node);
+            Map<Long,BlockPlan> removedPlans=new HashMap<>();
+            for(TreeNode node : removalOrder){
                 BlockPlan plan=plans.remove(node.pos);
                 if(plan==null)throw new IllegalStateException("Block processed twice");
                 remaining--;
@@ -118,7 +124,6 @@ public class TreeFellerBreaking{
                 if(!world.isUnchanged(node.pos,plan.data)){
                     skipped(plan);context.decision(DebugLevel.DETAIL,node.pos,OverlayMark.RETAINED,"Block changed during deferred felling");continue;
                 }
-                selected.add(plan);
                 boolean removed=plan.conversion!=null||plan.natural||plan.landing==Landing.PLACE;
                 double multiplier=1;
                 if(removed)TreeFellerCompatibility.removeBlock(compatibility,node.pos);
@@ -128,9 +133,10 @@ public class TreeFellerBreaking{
                 }
                 java.util.Map<PluginCompatibility,Object> previous=plan.conversion==null?null:TreeFellerCompatibility.capture(compatibility,node.pos);
                 if(!world.removeBlock(node.pos,plan.data)){
-                    selected.remove(plan);skipped(plan);
+                    skipped(plan);
                     context.decision(DebugLevel.DETAIL,node.pos,OverlayMark.RETAINED,"Block changed during deferred felling");continue;
                 }
+                removedPlans.put(node.pos,plan);
                 if(plan.conversion!=null){
                     // Vanilla completes the initiating break after MONITOR listeners.
                     world.schedule(origin,1,() -> {
@@ -141,6 +147,11 @@ public class TreeFellerBreaking{
                         context.decision(DebugLevel.DETAIL,node.pos,OverlayMark.CONVERTED,"Converted "+node.type+" to "+DebuggerContext.describe(plan.conversion));
                     });
                 }else context.decision(DebugLevel.DETAIL,node.pos,OverlayMark.REMOVED,"Removed "+node.type);
+            }
+            List<BlockPlan> selected=new ArrayList<>(removedPlans.size());
+            for(TreeNode node : nodes){
+                BlockPlan plan=removedPlans.get(node.pos);
+                if(plan!=null)selected.add(plan);
             }
             for(BlockPlan plan : selected){
                 effects.block(plan.node.pos);

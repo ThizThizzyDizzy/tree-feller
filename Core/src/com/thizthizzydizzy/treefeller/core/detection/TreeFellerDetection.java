@@ -156,36 +156,13 @@ public class TreeFellerDetection{
 
                     if(additionalTrees.size()>prevTreeCount){
                         // new trees have been found, trim off the detection surfaces to limit scan depth
-                        List<TreeNode> potential = detected.getNodes(TreeNodeType.EXTENDED_LEAVES, -1, -1).stream().filter(t -> t.extendedDistance<=detection.leaf_detect_range).collect(Collectors.toList());
-                        context.info("Potential extended leaves: "+potential.size());
-                        POTENTIAL:
-                        for(TreeNode node : potential){
-                            if(!detected.contains(node.pos))continue;
-                            for(TreeTree additional : additionalTrees){
-                                if(additional.contains(node.pos)){
-                                    TreeNode additionalNode = additional.nodeMap.get(node.pos);
-                                    if(additionalNode.type==TreeNodeType.LEAVES&&additionalNode.distance<node.extendedDistance){
-                                        // this node does not belong to this tree. trim it and all children.
-                                        context.info("Trimming externally owned extended leaves", node.pos);
-                                        int trimmed = detected.trim(node);
-                                        context.mark(DebugLevel.DETAIL,node.pos,OverlayMark.RETAINED);
-                                        context.info("Trimmed "+trimmed+" nodes");
-                                        continue POTENTIAL;
-                                    }
-                                }
-                            }
-                            // We've found extra leaves that have not been claimed by another tree!
-                            detected.reclassify(node, n->{
-                                n.type = TreeNodeType.LEAVES;
-                                n.distance = node.extendedDistance;
-                            });
-                        }
+                        reconcileExtendedLeaves(context, detected, additionalTrees, detection.leaf_detect_range);
 
-                        potential = detected.getNodes(TreeNodeType.LEAVES, -1, -1);
+                        List<TreeNode> potential = detected.getNodes(TreeNodeType.LEAVES, -1, -1);
                         context.info("Potential leaves: "+potential.size());
                         POTENTIAL:
                         for(TreeNode node : potential){
-                            if(!detected.contains(node.pos))continue;
+                            if(node.type!=TreeNodeType.LEAVES)continue;
                             for(TreeTree additional : additionalTrees){
                                 if(additional.contains(node.pos)){
                                     TreeNode additionalNode = additional.nodeMap.get(node.pos);
@@ -202,6 +179,9 @@ public class TreeFellerDetection{
                         }
                     }
                 }
+                // Reclaim extended leaves within range that no neighboring tree of this type claimed
+                // (for example, leaves whose vanilla distance was lowered by an adjacent tree of a different species).
+                reconcileExtendedLeaves(context, detected, additionalTrees, detection.leaf_detect_range);
             }
 
             if(!partitioned){
@@ -215,6 +195,32 @@ public class TreeFellerDetection{
         context.user("Found tree: "+detected.count(TreeNodeType.TRUNK)+" logs, "+detected.count(TreeNodeType.LEAVES)+" leaves, "+detected.count(TreeNodeType.DECORATION)+" decorations");
         context.info(detected);
         return detected;
+    }
+    private static void reconcileExtendedLeaves(DebuggerContext context, TreeTree detected, ReferenceArrayList<TreeTree> additionalTrees, int leafDetectRange){
+        List<TreeNode> potential = detected.getNodes(TreeNodeType.EXTENDED_LEAVES, -1, -1).stream().filter(t -> t.extendedDistance<=leafDetectRange).collect(Collectors.toList());
+        context.info("Potential extended leaves: "+potential.size());
+        POTENTIAL:
+        for(TreeNode node : potential){
+            if(node.type!=TreeNodeType.EXTENDED_LEAVES)continue;
+            for(TreeTree additional : additionalTrees){
+                if(additional.contains(node.pos)){
+                    TreeNode additionalNode = additional.nodeMap.get(node.pos);
+                    if(additionalNode.type==TreeNodeType.LEAVES&&additionalNode.distance<node.extendedDistance){
+                        // this node does not belong to this tree. trim it and all children.
+                        context.info("Trimming externally owned extended leaves", node.pos);
+                        int trimmed = detected.trim(node);
+                        context.mark(DebugLevel.DETAIL,node.pos,OverlayMark.RETAINED);
+                        context.info("Trimmed "+trimmed+" nodes");
+                        continue POTENTIAL;
+                    }
+                }
+            }
+            // We've found extra leaves that have not been claimed by another tree!
+            detected.reclassify(node, n -> {
+                n.type = TreeNodeType.LEAVES;
+                n.distance = node.extendedDistance;
+            });
+        }
     }
     /** All clumps use the ordinary scanner, one breadth-first layer at a time.
      * A block joins the first frontier that reaches it; no trimming or protection pass. */

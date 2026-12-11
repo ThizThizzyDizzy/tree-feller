@@ -50,6 +50,7 @@ public final class FixtureOptionTestSuite{
         return f;
     }
     public void register(ITestPlatform hooks){suite.register(hooks);}
+    public TestArena arena(){return arena;}
     public void cleanupWith(Runnable action){cleanup.add(action);}
     private void assertBlock(Fixture f, int x, int y, int z, String expected){
         if(!arena.world.isMaterial(f.x+x, arena.floorY+1+y, f.z+z, expected))
@@ -76,6 +77,8 @@ public final class FixtureOptionTestSuite{
     }
     public static final class Fixture{
         final int x,z;
+        public int x(){return x;}
+        public int z(){return z;}
         public TestTrees.Tree tree=SMALL_TREE;
         public int cutX,cutY,cutZ;
         public boolean allowed=true;

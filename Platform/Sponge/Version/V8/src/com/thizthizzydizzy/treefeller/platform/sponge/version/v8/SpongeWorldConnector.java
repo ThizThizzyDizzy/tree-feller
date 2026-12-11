@@ -48,7 +48,7 @@ public class SpongeWorldConnector implements IWorldConnector{
     @Override public boolean isPassable(long pos){return !material(pos).equals("minecraft:powder_snow")&&SpongeNativeDrops.passable(world,pos);}
     @Override public int minHeight(){return SpongeVersions.heights.min(world);}
     @Override public int maxHeight(){return SpongeVersions.heights.max(world);}
-    @Override public void removeBlock(long pos){world.setBlock(BlockPos.getX(pos),BlockPos.getY(pos),BlockPos.getZ(pos),BlockTypes.AIR.get().defaultState(),BlockChangeFlags.NONE.withNotifyClients(true));}
+    @Override public void removeBlock(long pos){world.setBlock(BlockPos.getX(pos),BlockPos.getY(pos),BlockPos.getZ(pos),BlockTypes.AIR.get().defaultState(),BlockChangeFlags.ALL);}
     @Override public boolean isUnchanged(long pos,BlockSnapshot expected){return expected.matches(snapshot(pos));}
     @Override public boolean removeBlock(long pos,BlockSnapshot expected){if(!isUnchanged(pos,expected))return false;removeBlock(pos);return true;}
     @Override public void setBlock(long pos,IBlockDefinition definition){

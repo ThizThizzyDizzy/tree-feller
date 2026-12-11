@@ -12,4 +12,5 @@ Libraries/embedded/*
 Libraries/embedded/utility scripts/*.jar
 Libraries/embedded/utility scripts/*.class
 .~*
+/logs/
 /test/mcautotester/local.env
