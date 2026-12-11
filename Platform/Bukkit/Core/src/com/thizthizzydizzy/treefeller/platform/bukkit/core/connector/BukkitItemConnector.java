@@ -1,6 +1,7 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.core.connector;
 import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
+import com.thizthizzydizzy.treefeller.core.identifier.LegacyIdentifiers.WoodVariant;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IItemDefinition;
 import com.thizthizzydizzy.treefeller.core.connector.item.IItemConnector;
 import com.thizthizzydizzy.treefeller.platform.bukkit.core.definition.BukkitItemDefinition;
@@ -27,7 +28,11 @@ public class BukkitItemConnector implements IItemConnector{
     public IItemConnector convert(IItemDefinition definition){
         BukkitItemDefinition target = (BukkitItemDefinition)definition;
         ItemStack copy = stack.clone();
-        if(target.material!=null)copy.setType(target.type());
+        if(target.material!=null){
+            copy.setType(target.type());
+            WoodVariant variant=BukkitConnector.identifiers.woodVariant(target.material);
+            if(variant!=null)copy.setDurability((short)variant.data);
+        }
         if(target.nbt!=null)copy=BukkitConnector.nbt.item(copy,target.mergeItemNbt(BukkitConnector.nbt,
                 BukkitConnector.nbt.item(copy),BukkitConnector.nbt.itemDataKey()));
         return new BukkitItemConnector(copy);

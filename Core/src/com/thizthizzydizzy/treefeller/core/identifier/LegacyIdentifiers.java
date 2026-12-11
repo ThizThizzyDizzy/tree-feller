@@ -1,8 +1,37 @@
 package com.thizthizzydizzy.treefeller.core.identifier;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 /** Resource names for registries that older Minecraft releases represented numerically. */
 public final class LegacyIdentifiers{
+    private static final Map<String, WoodVariant> WOOD_VARIANTS;
+    static{
+        Map<String, WoodVariant> variants = new LinkedHashMap<>();
+        String[] woods = {"oak","spruce","birch","jungle","acacia","dark_oak"};
+        for(int i=0;i<woods.length;i++){
+            String family = i<4?"":"2";
+            variants.put("minecraft:"+woods[i]+"_log",new WoodVariant("minecraft:log"+family,i&3,3));
+            variants.put("minecraft:"+woods[i]+"_leaves",new WoodVariant("minecraft:leaves"+family,i&3,3));
+            variants.put("minecraft:"+woods[i]+"_sapling",new WoodVariant("minecraft:sapling",i,7));
+        }
+        WOOD_VARIANTS=Collections.unmodifiableMap(variants);
+    }
     private LegacyIdentifiers(){}
+    public static Map<String, WoodVariant> woodVariants(){return WOOD_VARIANTS;}
+    public static WoodVariant woodVariant(String key){return WOOD_VARIANTS.get(key);}
+    public static final class WoodVariant{
+        public final String nativeKey;
+        public final int data;
+        private final int mask;
+        private WoodVariant(String nativeKey,int data,int mask){
+            this.nativeKey=nativeKey;
+            this.data=data;
+            this.mask=mask;
+        }
+        public boolean matches(int value){return (value&mask)==data;}
+        public int apply(int value){return (value&~mask)|data;}
+    }
     public static String enchantment(int id){
         switch(id){
             case 0:return "minecraft:protection";case 1:return "minecraft:fire_protection";

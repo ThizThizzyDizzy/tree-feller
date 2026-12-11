@@ -61,6 +61,10 @@ public final class Identifiers{
         if(nativeValue!=null){registry.values.put(key,nativeValue);registry.names.put(nativeValue,key);}
         for(String alias:aliases)if(alias!=null){registry.exactAliases.put(alias,key);registry.aliases.put(alias.toLowerCase(Locale.ROOT),key);}
     }
+    /** Register a state-specific identifier without changing the name of its shared native value. */
+    public static void registerVariant(IdentifierType type,String identifier,Object nativeValue){
+        registry(type).values.put(qualify(identifier),nativeValue);
+    }
     public static Object nativeValue(IdentifierType type,String identifier){
         if(identifier==null)return null;
         Registry registry=registry(type);

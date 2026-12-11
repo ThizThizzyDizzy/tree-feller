@@ -105,7 +105,7 @@ public class BukkitWorldConnector implements IWorldConnector{
     public void setBlock(long pos, IBlockDefinition definition){
         BukkitBlockDefinition target=(BukkitBlockDefinition)definition;
         Material material=target.type();
-        if(material!=null&&material!=block(pos).getType())block(pos).setType(material,false);
+        if(material!=null)BukkitConnector.blockData.setMaterial(block(pos),material,target.material);
         if(target.appliesNbt(BukkitConnector.nbt))BukkitConnector.nbt.block(block(pos),target.mergeBlockNbt(BukkitConnector.nbt,BukkitConnector.nbt.block(block(pos))));
     }
     @Override
