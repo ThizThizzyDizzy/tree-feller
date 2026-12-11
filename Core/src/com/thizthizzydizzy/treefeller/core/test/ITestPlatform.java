@@ -91,8 +91,23 @@ public interface ITestPlatform{
         public final int blocks;
         public ExplosionObservation(double x,double y,double z,int blocks){this.x=x;this.y=y;this.z=z;this.blocks=blocks;}
     }
+    final class ControlSlot{
+        public final int slot;
+        public final String material;
+        public final int count;
+        public final String title;
+        public final List<String> lore;
+        public ControlSlot(int slot, String material, int count, String title, List<String> lore){
+            this.slot = slot;
+            this.material = material==null?"":material;
+            this.count = count;
+            this.title = title==null?"":title;
+            this.lore = lore==null?java.util.Collections.emptyList():java.util.Collections.unmodifiableList(new java.util.ArrayList<>(lore));
+        }
+    }
     /** Native UI event translation; assertions and navigation choices stay in Core. */
     List<String> controlEntries(String player);
+    List<ControlSlot> controlSlots(String player);
     void clickControl(String player, int slot);
     void submitControlText(String player, String text);
     void closeControl(String player);

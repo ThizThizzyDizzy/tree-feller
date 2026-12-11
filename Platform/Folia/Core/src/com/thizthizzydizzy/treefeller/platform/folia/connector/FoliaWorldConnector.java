@@ -86,7 +86,7 @@ public final class FoliaWorldConnector extends BukkitWorldConnector{
         BlockData data=data(pos);
         if(data==null)return call(pos,() -> super.matches(pos,definition));
         BukkitBlockDefinition block=(BukkitBlockDefinition)definition;
-        if(block.material!=null&&block.material!=data.getMaterial())return false;
+        if(block.material!=null&&block.type()!=data.getMaterial())return false;
         if(!block.matchesPersistent(data instanceof Leaves?((Leaves)data).isPersistent():null))return false;
         if(block.nbt==null)return true;
         FoliaOriginalBreak origin=original(pos);

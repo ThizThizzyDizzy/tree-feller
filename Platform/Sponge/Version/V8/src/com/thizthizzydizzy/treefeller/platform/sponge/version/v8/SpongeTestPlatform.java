@@ -112,6 +112,24 @@ public final class SpongeTestPlatform implements ITestPlatform{
     }
     @Override public TestOutputRecorder recordOutput(String name){return new SpongeTestOutputRecorder(player(name));}
     @Override public List<String> controlEntries(String name){return plugin.controls.entries(player(name));}
+    @Override public List<ControlSlot> controlSlots(String name){
+        List<ControlSlot> slots = new ArrayList<>();
+        org.spongepowered.api.item.inventory.type.ViewableInventory inv = plugin.controls.inventory(player(name));
+        if(inv==null)return slots;
+        int i = 0;
+        for(org.spongepowered.api.item.inventory.Slot slot : inv.slots()){
+            ItemStack item = slot.peek();
+            if(item.isEmpty()){
+                slots.add(new ControlSlot(i++, "", 0, "", Collections.emptyList()));
+                continue;
+            }
+            String title = item.get(Keys.CUSTOM_NAME).map(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()::serialize).orElse("");
+            List<String> lore = new ArrayList<>();
+            item.get(Keys.LORE).ifPresent(lines -> lines.forEach(line -> lore.add(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(line))));
+            slots.add(new ControlSlot(i++, SpongeMaterials.name(item.type()).replace("minecraft:", ""), item.quantity(), title, lore));
+        }
+        return slots;
+    }
     @Override public void clickControl(String name,int slot){plugin.controls.click(player(name),slot);}
     @Override public void submitControlText(String name,String text){plugin.controls.submit(player(name),text);}
     @Override public void closeControl(String name){SpongeNativeInventory.close(player(name));}
