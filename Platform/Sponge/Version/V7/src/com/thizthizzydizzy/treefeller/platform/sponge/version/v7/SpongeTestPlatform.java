@@ -111,6 +111,24 @@ public final class SpongeTestPlatform implements ITestPlatform{
     }
     @Override public TestOutputRecorder recordOutput(String name){return new SpongeTestOutputRecorder(player(name));}
     @Override public List<String> controlEntries(String name){return plugin.controls.entries(player(name));}
+    @Override public List<ControlSlot> controlSlots(String name){
+        List<ControlSlot> slots = new ArrayList<>();
+        org.spongepowered.api.item.inventory.Inventory inv = plugin.controls.inventory(player(name));
+        if(inv==null)return slots;
+        int i = 0;
+        for(org.spongepowered.api.item.inventory.Inventory slot : inv.slots()){
+            ItemStack item = slot.peek().orElse(null);
+            if(item==null||item.isEmpty()){
+                slots.add(new ControlSlot(i++, "", 0, "", Collections.emptyList()));
+                continue;
+            }
+            String title = item.get(Keys.DISPLAY_NAME).map(Text::toPlain).orElse("");
+            List<String> lore = new ArrayList<>();
+            item.get(Keys.ITEM_LORE).ifPresent(lines -> lines.forEach(line -> lore.add(line.toPlain())));
+            slots.add(new ControlSlot(i++, SpongeMaterials.name(item), item.getQuantity(), title, lore));
+        }
+        return slots;
+    }
     @Override public void clickControl(String name,int slot){plugin.controls.click(player(name),slot);}
     @Override public void submitControlText(String name,String text){plugin.controls.submit(player(name),text);}
     @Override public void closeControl(String name){player(name).closeInventory();}
