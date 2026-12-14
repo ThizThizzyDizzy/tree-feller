@@ -79,7 +79,7 @@ public final class ControlTests{
                 check(c,() -> {
                     List<ITestPlatform.MessageObservation> output=capture.messages();
                     equal(1L,output.stream().filter(m -> !m.actionbar&&m.text.equals("Custom enabled")).count(),"Custom toggle chat");
-                    equal(1L,output.stream().filter(m -> m.actionbar&&m.text.equals("Enabled bar")).count(),"Custom toggle actionbar");
+                    if(h.supports(TestFeature.ACTIONBAR))equal(1L,output.stream().filter(m -> m.actionbar&&m.text.equals("Enabled bar")).count(),"Custom toggle actionbar");
                     equal(false,output.stream().anyMatch(m -> m.text.equals("TreeFeller disabled.")),"Null feedback stays disabled");
                 });
             }finally{check(c,capture::close);}

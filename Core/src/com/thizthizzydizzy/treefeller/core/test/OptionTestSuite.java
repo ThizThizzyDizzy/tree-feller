@@ -59,6 +59,13 @@ public final class OptionTestSuite{
         else if(name.equals("treefeller-option-item-custom-model-data"))feature=TestFeature.CUSTOM_MODEL_DATA;
         else if(name.equals("treefeller-option-detection-block-data-rules-use-leaf-distance"))feature=TestFeature.LEAF_DISTANCE;
         else if(name.equals("treefeller-option-result-effects-size"))feature=TestFeature.DUST_PARTICLE_SIZE;
+        else if(name.equals("treefeller-option-messages-actionbar"))feature=TestFeature.ACTIONBAR;
+        else if(name.equals("treefeller-option-result-effects")
+                || name.equals("treefeller-option-result-effects-chance")
+                || name.equals("treefeller-option-result-effects-location")
+                || name.equals("treefeller-option-result-effects-filter")
+                || name.equals("treefeller-option-result-effects-permanent")
+                || name.equals("treefeller-option-result-effects-tags"))feature=TestFeature.MARKER_ENTITIES;
         if(feature==null||platform.supports(feature))return false;
         String reason="SKIP: "+name+" requires "+feature+", unavailable on this platform/version";
         ctx.log(reason);

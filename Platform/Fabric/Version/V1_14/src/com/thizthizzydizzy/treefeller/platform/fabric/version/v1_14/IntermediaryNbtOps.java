@@ -1,0 +1,31 @@
+package com.thizthizzydizzy.treefeller.platform.fabric.version.v1_14;
+import com.thizthizzydizzy.treefeller.core.nbt.NbtAccess;
+import com.thizthizzydizzy.treefeller.core.test.TestItem;
+import java.util.List;
+import net.minecraft.class_1799;
+import net.minecraft.class_2487;
+import net.minecraft.class_2586;
+import net.minecraft.class_2680;
+import net.minecraft.class_3218;
+import net.minecraft.server.MinecraftServer;
+public interface IntermediaryNbtOps extends NbtAccess{
+    boolean usesComponents();
+    boolean supportsExtendedReach();
+    String itemDataKey();
+    class_2487 parseSnbt(String snbt);
+    class_2487 fromBytes(byte[] bytes);
+    byte[] writeItem(MinecraftServer server, class_1799 stack);
+    class_1799 readItem(MinecraftServer server, byte[] bytes);
+    class_1799 withDisplay(MinecraftServer server, class_1799 stack, String title, String description);
+    byte[] writeBlockEntity(class_3218 world, class_2586 entity);
+    void readBlockEntity(class_3218 world, class_2680 state, class_2586 entity, byte[] bytes);
+    int enchantmentLevel(MinecraftServer server, class_1799 stack, String name);
+    class_1799 copyForDrops(MinecraftServer server, class_1799 stack, boolean fortune, boolean silkTouch);
+    boolean isUnbreakable(MinecraftServer server, class_1799 stack);
+    String customName(MinecraftServer server, class_1799 stack);
+    List<String> lore(MinecraftServer server, class_1799 stack);
+    boolean hiddenFlag(MinecraftServer server, class_1799 stack, int mask);
+    Integer customModelData(MinecraftServer server, class_1799 stack);
+    class_1799 setCustomModelData(MinecraftServer server, class_1799 stack, Integer value);
+    class_1799 equipTestItem(MinecraftServer server, TestItem fixture, class_1799 base);
+}

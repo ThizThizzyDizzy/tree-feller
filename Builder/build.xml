@@ -111,6 +111,22 @@
             <property name="no.deps" value="true"/>
             <fileset dir=".."><include name="Platform/Sponge/Version/*/build.xml"/><exclude name="Platform/Sponge/Version/V7/build.xml"/><exclude name="Platform/Sponge/Version/V8/build.xml"/></fileset>
         </subant>
+        <echo message="Building Fabric connectors..."/>
+        <ant antfile="../Platform/Fabric/Core/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V1_7_10/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V1_14/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V1_16/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V1_17/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V1_18_2/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V1_19/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V1_19_3/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V1_20_2/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V1_20_5/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V1_21/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V1_21_2/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V1_21_6/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V1_21_11/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Fabric/Version/V26/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
         <echo message="Building platforms..."/>
         
         <subant target="jar" failonerror="false"> <!-- failonerror=false to allow building for one platform when all others fail -->
@@ -123,6 +139,7 @@
                 <exclude name="Platform/Bukkit/Compatibility/**/build.xml"/>
                 <exclude name="Platform/Folia/**/build.xml"/>
                 <exclude name="Platform/Sponge/**/build.xml"/>
+                <exclude name="Platform/Fabric/**/build.xml"/>
             </fileset>
         </subant>
         

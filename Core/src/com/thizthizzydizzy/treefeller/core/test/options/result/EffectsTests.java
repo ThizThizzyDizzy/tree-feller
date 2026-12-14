@@ -55,11 +55,12 @@ public final class EffectsTests{
                 .add("tool-break-match",effect("type=MARKER, permanent=true, location=TOOL_BREAK, filter=[iron_axe]"),"global.cutting.allow-partial-tool=true","iron_axe[damage=247]",(c,x) -> marker(c,1,x))
                 .add("tool-break-refused",effect("type=MARKER, permanent=true, location=TOOL_BREAK, filter=[diamond_axe]"),"global.cutting.allow-partial-tool=true","iron_axe[damage=247]",(c,x) -> count(c.markers().size(),0))
                 .register(platform);
-        new EffectTestSuite("type")
+        EffectTestSuite type=new EffectTestSuite("type")
                 .add("particle",effect(PARTICLE),(c,x) -> {particle(c,x);count(c.markers().size(),0);})
                 .add("sound",effect(SOUND),(c,x) -> {sound(c,x);count(c.markers().size(),0);})
-                .add("explosion",effect("type=EXPLOSION,location=TOOL,power=1"),(c,x) -> {count(c.explosions().size(),1);count(c.markers().size(),0);})
-                .add("marker",effect(MARKER),(c,x) -> marker(c,1,x)).register(platform);
+                .add("explosion",effect("type=EXPLOSION,location=TOOL,power=1"),(c,x) -> {count(c.explosions().size(),1);count(c.markers().size(),0);});
+        if(platform.supports(TestFeature.MARKER_ENTITIES))type.add("marker",effect(MARKER),(c,x) -> marker(c,1,x));
+        type.register(platform);
         EffectTestSuite particle=new EffectTestSuite("particle");
         for(String name:new String[]{"FLAME","HEART"})particle.add(name.toLowerCase(Locale.ROOT),effect("type=PARTICLE,location=TOOL,particle="+name),(c,x) -> {
             ParticleObservation p=particle(c,x);if(!p.data.contains("minecraft:"+name.toLowerCase(Locale.ROOT)))throw new AssertionError(p.data);

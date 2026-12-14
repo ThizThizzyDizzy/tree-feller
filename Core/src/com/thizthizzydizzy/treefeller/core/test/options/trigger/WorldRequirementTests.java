@@ -99,12 +99,11 @@ public final class WorldRequirementTests{
         TestArena.onServer(ctx, () -> {
             if(option.equals("day_time")||option.equals("moon_phase"))arena.world.setDaylightCycle(false);
             if(option.equals("biomes")){
-                previousBiomes = new String[arena.size*arena.size];
-                for(int x = 0; x<arena.size; x++)for(int z = 0; z<arena.size; z++)
-                    previousBiomes[x*arena.size+z] = arena.world.biome(arena.minX+x, arena.floorY+1, arena.minZ+z);
-                for(int x = 0; x<arena.size; x++)for(int z = 0; z<arena.size; z++){
-                    int fixture = Math.min(count-1, (x+arena.minX+4)/8);
-                    arena.world.setBiome(arena.minX+x, arena.floorY+1, arena.minZ+z, fixture%2==0?"PLAINS":"DESERT");
+                previousBiomes = new String[count];
+                for(int i = 0; i<count; i++){
+                    int bx = i*8;
+                    previousBiomes[i] = arena.world.biome(bx, arena.floorY+1, 2);
+                    arena.world.setBiome(bx, arena.floorY+1, 2, i%2==0?"PLAINS":"DESERT");
                 }
             }
             return null;
@@ -140,8 +139,8 @@ public final class WorldRequirementTests{
             arena.world.setFullTime(previousTime);
             arena.world.setDaylightCycle(previousCycle);
             if(previousBiomes!=null){
-                for(int x = 0; x<arena.size; x++)for(int z = 0; z<arena.size; z++)
-                    if(previousBiomes[x*arena.size+z]!=null)arena.world.setBiome(arena.minX+x, arena.floorY+1, arena.minZ+z, previousBiomes[x*arena.size+z]);
+                for(int i = 0; i<previousBiomes.length; i++)
+                    if(previousBiomes[i]!=null)arena.world.setBiome(i*8, arena.floorY+1, 2, previousBiomes[i]);
                 previousBiomes = null;
             }
             return null;
