@@ -1,4 +1,5 @@
 package com.thizthizzydizzy.treefeller.platform.fabric.version.v26;
+import com.thizthizzydizzy.treefeller.core.control.Screen;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IItemDefinition;
 import com.thizthizzydizzy.treefeller.core.connector.item.IItemConnector;
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
@@ -122,8 +123,13 @@ final class FabricTestPlatformV26 implements ITestPlatform{
         };
     }
     @Override public TestOutputRecorder recordOutput(String name){return new FabricTestOutputRecorderV26(player(name));}
-    @Override public List<String> controlEntries(String name){return backend.controls.entries(player(name));}
-    @Override public void clickControl(String name, int slot){backend.controls.click(player(name), slot);}
+    @Override public List<String> controlEntries(String name){
+        List<String> entries = new ArrayList<>();
+        for(ControlSlot slot : controlSlots(name))entries.add(slot.title);
+        return entries;
+    }
+    @Override public List<ControlSlot> controlSlots(String name){return backend.controls.slots(player(name));}
+    @Override public void clickControl(String name, int slot){backend.controls.click(player(name), slot, Screen.Click.LEFT);}
     @Override public void submitControlText(String name, String text){backend.controls.submit(player(name), text);}
     @Override public void closeControl(String name){player(name).closeContainer();}
     @Override public ITestWorld world(String name){return new TestWorld(player(name).level());}

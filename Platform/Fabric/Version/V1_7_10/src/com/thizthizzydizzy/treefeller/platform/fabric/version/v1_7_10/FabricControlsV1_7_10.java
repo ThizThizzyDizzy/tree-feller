@@ -3,6 +3,7 @@ import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
 import com.thizthizzydizzy.treefeller.core.control.ControlAudience;
 import com.thizthizzydizzy.treefeller.core.control.Screen;
 import com.thizthizzydizzy.treefeller.core.control.TreeFellerCommands;
+import com.thizthizzydizzy.treefeller.core.test.ITestPlatform.ControlSlot;
 import com.thizthizzydizzy.treefeller.platform.fabric.core.FabricPermissions;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -65,10 +66,8 @@ final class FabricControlsV1_7_10{
                 class_798 player = (class_798)sender;
                 screens.put(player.method_6099(), screen);
                 String title = screen.title.length()>32 ? screen.title.substring(0, 32) : screen.title;
-                class_852 inv = new class_852(title, true, 54);
-                for(int i = 0; i<Math.min(screen.entries.size(), 54); i++){
-                    inv.method_2383(i, icon(screen.entries.get(i)));
-                }
+                class_852 inv = new class_852(title, true, screen.size);
+                for(Screen.Entry entry : screen.entries)inv.method_2383(entry.slot, icon(entry));
                 inventories.put(player.method_6099(), inv);
                 player.method_3160(inv);
                 player.field_3972 = new ControlContainer(player.field_3999, inv, player, screen);
@@ -86,16 +85,21 @@ final class FabricControlsV1_7_10{
         };
     }
     private static class_1071 icon(Screen.Entry entry){
-        class_1071 stack = FabricMaterialsV1_7_10.item("minecraft:paper");
+        class_1071 stack;
+        String material = entry.icon.equals("barrier") ? "redstone_block" : entry.icon.replace("_concrete", "_wool");
+        try{stack = FabricMaterialsV1_7_10.item(material);}
+        catch(IllegalArgumentException unavailable){stack = FabricMaterialsV1_7_10.item("paper");}
+        stack.field_4376 = entry.count;
         class_322 tag = new class_322();
         class_322 display = new class_322();
         display.method_815("Name", entry.title);
-        if(entry.description!=null && !entry.description.isEmpty()){
+        if(!entry.lore.isEmpty()){
             class_474 lore = new class_474();
-            for(String line : entry.description.split("\n"))lore.method_7351(new class_579(line));
+            for(String line : entry.lore)lore.method_7351(new class_579(line));
             display.method_814("Lore", lore);
         }
         tag.method_814("display", display);
+        if(entry.glint)tag.method_814("ench", new class_474());
         stack.method_3433(tag);
         return stack;
     }
@@ -113,17 +117,29 @@ final class FabricControlsV1_7_10{
         inventories.remove(playerId);
         inputs.remove(playerId);
     }
-    List<String> entries(class_798 player){
-        List<String> list = new ArrayList<>();
+    List<ControlSlot> slots(class_798 player){
+        List<ControlSlot> slots = new ArrayList<>();
         Screen screen = screens.get(player.method_6099());
-        if(screen!=null)for(Screen.Entry e : screen.entries)list.add(e.title);
-        return list;
-    }
-    void click(class_798 player, int slot){
-        Screen screen = screens.get(player.method_6099());
-        if(screen!=null && slot>=0 && slot<screen.entries.size()){
-            screen.entries.get(slot).activate.run();
+        class_852 container = inventories.get(player.method_6099());
+        if(screen==null||container==null)return slots;
+        for(int slot = 0; slot<screen.size; slot++){
+            class_1071 item = container.method_2381(slot);
+            if(item==null){
+                slots.add(new ControlSlot(slot, "", 0, "", Collections.emptyList()));
+                continue;
+            }
+            class_474 lines = item.method_3446().method_831("display").method_7348("Lore", 8);
+            List<String> lore = new ArrayList<>();
+            for(int index = 0; index<lines.method_7354(); index++)lore.add(plain(lines.method_7357(index)));
+            slots.add(new ControlSlot(slot, FabricMaterialsV1_7_10.name(item), item.field_4376, plain(item.method_4623()), lore));
         }
+        return slots;
+    }
+    private static String plain(String text){return text.replaceAll("§[0-9A-FK-ORa-fk-or]", "");}
+    void click(class_798 player, int slot, Screen.Click click){
+        Screen screen = screens.get(player.method_6099());
+        Screen.Entry entry = screen==null ? null : screen.entryAt(slot);
+        if(entry!=null&&entry.onClick!=null)entry.onClick.accept(click);
     }
     void submit(class_798 player, String text){
         Consumer<String> input = inputs.remove(player.method_6099());
@@ -140,10 +156,11 @@ final class FabricControlsV1_7_10{
             this.container = container;
         }
         @Override public class_1071 method_3252(int slotId, int button, int mode, class_988 player){
-            if(slotId>=0 && slotId<54){
+            if(slotId>=0 && slotId<screen.size && (mode==0||mode==1) && (button==0||button==1)){
+                Screen.Click click = Screen.Click.of(button==1, mode==1);
                 backend.connector.schedule(1, () -> {
                     if(screens.get(owner.method_6099())==screen && inventories.get(owner.method_6099())==container){
-                        click(owner, slotId);
+                        click(owner, slotId, click);
                     }
                 });
             }

@@ -132,7 +132,7 @@ public final class ControlTests{
                 assertReadable(slots,"Global menu");
                 assertSlot(slots,0,"Trigger","lever");
                 assertSlot(slots,1,"Detection","compass");
-                assertSlot(slots,53,"Back","barrier");
+                assertSlot(slots,53,"Back",h.supportsMaterial("barrier")?"barrier":"redstone_block");
             });
             click(c,h,"Trigger");
             c.waitTicks(10);

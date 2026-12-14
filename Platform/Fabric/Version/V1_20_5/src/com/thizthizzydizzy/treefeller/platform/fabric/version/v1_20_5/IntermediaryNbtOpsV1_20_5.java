@@ -1,4 +1,5 @@
 package com.thizthizzydizzy.treefeller.platform.fabric.version.v1_20_5;
+import com.thizthizzydizzy.treefeller.core.control.Screen;
 import com.thizthizzydizzy.treefeller.core.nbt.NbtCompound;
 import com.thizthizzydizzy.treefeller.core.test.TestItem;
 import com.thizthizzydizzy.treefeller.platform.fabric.version.v1_14.FabricMaterialsV1_14;
@@ -48,18 +49,19 @@ public class IntermediaryNbtOpsV1_20_5 extends IntermediaryNbtOpsV1_18_2{
         return class_1799.field_24671.parse(ops(server), tag)
                 .getOrThrow(msg -> new IllegalArgumentException("Cannot decode ItemStack: "+msg));
     }
-    @Override public class_1799 withDisplay(MinecraftServer server, class_1799 stack, String title, String description){
+    @Override public class_1799 withDisplay(MinecraftServer server, class_1799 stack, Screen.Entry entry){
         class_2487 root = fromBytes(writeItem(server, stack));
         class_2487 comps = getCompound(root, "components");
-        if(IntermediaryVersions.flatItemModifiers)comps.method_10582("minecraft:custom_name", title);
-        else comps.method_10582("minecraft:custom_name", jsonText(title));
-        if(description!=null && !description.isEmpty()){
+        if(IntermediaryVersions.flatItemModifiers)comps.method_10582("minecraft:custom_name", entry.title);
+        else comps.method_10582("minecraft:custom_name", jsonText(entry.title));
+        if(!entry.lore.isEmpty()){
             class_2499 list = new class_2499();
-            for(String line : description.split("\n")){
+            for(String line : entry.lore){
                 list.add(class_2519.method_23256(IntermediaryVersions.flatItemModifiers ? line : jsonText(line)));
             }
             comps.method_10566("minecraft:lore", list);
         }
+        if(entry.glint)comps.method_10556("minecraft:enchantment_glint_override", true);
         root.method_10566("components", comps);
         return readItem(server, toBytes(root));
     }

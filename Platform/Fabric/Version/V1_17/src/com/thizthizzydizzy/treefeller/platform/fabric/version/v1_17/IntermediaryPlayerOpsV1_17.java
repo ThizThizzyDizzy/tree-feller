@@ -5,7 +5,7 @@ import com.thizthizzydizzy.treefeller.core.test.ITestPlatform.ParticleObservatio
 import com.thizthizzydizzy.treefeller.platform.fabric.version.v1_14.IntermediaryVersions;
 import com.thizthizzydizzy.treefeller.platform.fabric.version.v1_16.IntermediaryPlayerOpsV1_16;
 import java.lang.reflect.Field;
-import java.util.function.IntConsumer;
+import java.util.function.BiConsumer;
 import net.minecraft.class_1160;
 import net.minecraft.class_1277;
 import net.minecraft.class_1297;
@@ -21,7 +21,6 @@ import net.minecraft.class_2392;
 import net.minecraft.class_2394;
 import net.minecraft.class_2680;
 import net.minecraft.class_3222;
-import net.minecraft.class_3917;
 import net.minecraft.class_5894;
 import net.minecraft.class_747;
 public class IntermediaryPlayerOpsV1_17 extends IntermediaryPlayerOpsV1_16{
@@ -36,8 +35,8 @@ public class IntermediaryPlayerOpsV1_17 extends IntermediaryPlayerOpsV1_16{
     }
     @Override public boolean isEntityRemoved(class_1297 entity){return entity.method_31481();}
     @Override public void removeEntity(class_1297 entity){entity.method_31472();}
-    @Override public void openControlMenu(class_3222 player, Screen screen, class_1277 container, IntConsumer onClick, Runnable onClose){
-        player.method_17355(new class_747((syncId, inv, p) -> new ControlMenuV1_17(syncId, inv, container, onClick, onClose), literal(screen.title)));
+    @Override public void openControlMenu(class_3222 player, Screen screen, class_1277 container, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose){
+        player.method_17355(new class_747((syncId, inv, p) -> new ControlMenuV1_17(syncId, inv, container, screen.size, onClick, onClose), literal(screen.title)));
     }
     @Override public void observePacket(Object value, PacketSink sink){
         if(value instanceof class_5894){
@@ -66,15 +65,17 @@ public class IntermediaryPlayerOpsV1_17 extends IntermediaryPlayerOpsV1_16{
         sink.particle(new ParticleObservation(x, y, z, dx, dy, dz, speed, count, desc, r, g, b, size));
     }
     private static final class ControlMenuV1_17 extends class_1707{
-        private final IntConsumer onClick;
+        private final BiConsumer<Integer, Screen.Click> onClick;
         private final Runnable onClose;
-        ControlMenuV1_17(int syncId, class_1661 inv, class_1277 container, IntConsumer onClick, Runnable onClose){
-            super(class_3917.field_17327, syncId, inv, container, 6);
+        private final int size;
+        ControlMenuV1_17(int syncId, class_1661 inv, class_1277 container, int size, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose){
+            super(menuType(size), syncId, inv, container, size/9);
+            this.size = size;
             this.onClick = onClick;
             this.onClose = onClose;
         }
         @Override public void method_7593(int slotId, int button, class_1713 actionType, class_1657 clickingPlayer){
-            if(slotId>=0 && slotId<54)onClick.accept(slotId);
+            controlClick(size, slotId, button, actionType, onClick);
         }
         @Override public class_1799 method_7601(class_1657 p2, int index){return class_1799.field_8037;}
         @Override public void method_7595(class_1657 p2){

@@ -10,8 +10,10 @@ import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
 import com.thizthizzydizzy.treefeller.core.control.ControlAudience;
 import com.thizthizzydizzy.treefeller.core.control.Screen;
 import com.thizthizzydizzy.treefeller.core.control.TreeFellerCommands;
+import com.thizthizzydizzy.treefeller.core.test.ITestPlatform.ControlSlot;
 import com.thizthizzydizzy.treefeller.platform.fabric.core.FabricPermissions;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -74,16 +76,17 @@ final class FabricControlsV1_14{
                 class_3222 player = IntermediaryVersions.player.commandPlayer(source);
                 if(player==null)return;
                 screens.put(player.method_5667(), screen);
-                class_1277 container = new class_1277(54);
-                for(int i = 0; i<Math.min(screen.entries.size(), 54); i++){
-                    Screen.Entry entry = screen.entries.get(i);
-                    class_1799 icon = IntermediaryVersions.nbt.withDisplay(
-                            backend.server, FabricMaterialsV1_14.item("minecraft:paper"), entry.title, entry.description);
-                    container.method_5447(i, icon);
+                class_1277 container = new class_1277(screen.size);
+                for(Screen.Entry entry : screen.entries){
+                    class_1799 icon;
+                    try{icon = FabricMaterialsV1_14.item(entry.icon);}
+                    catch(IllegalArgumentException unavailable){icon = FabricMaterialsV1_14.item("paper");}
+                    icon.method_7939(entry.count);
+                    container.method_5447(entry.slot, IntermediaryVersions.nbt.withDisplay(backend.server, icon, entry));
                 }
                 inventories.put(player.method_5667(), container);
                 IntermediaryVersions.player.openControlMenu(player, screen, container,
-                        slot -> queueClick(player, screen, container, slot),
+                        (slot, click) -> queueClick(player, screen, container, slot, click),
                         () -> {if(inventories.remove(player.method_5667(), container))screens.remove(player.method_5667());});
             }
             @Override public void requestText(String title, String initialValue, Consumer<String> submit, Runnable cancel){
@@ -112,28 +115,39 @@ final class FabricControlsV1_14{
         inventories.remove(playerId);
         inputs.remove(playerId);
     }
-    List<String> entries(class_3222 player){
-        List<String> list = new ArrayList<>();
+    List<ControlSlot> slots(class_3222 player){
+        List<ControlSlot> slots = new ArrayList<>();
         Screen screen = screens.get(player.method_5667());
-        if(screen!=null)for(Screen.Entry e : screen.entries)list.add(e.title);
-        return list;
-    }
-    void click(class_3222 player, int slot){
-        Screen screen = screens.get(player.method_5667());
-        if(screen!=null && slot>=0 && slot<screen.entries.size()){
-            screen.entries.get(slot).activate.run();
+        class_1277 container = inventories.get(player.method_5667());
+        if(screen==null||container==null)return slots;
+        for(int slot = 0; slot<screen.size; slot++){
+            class_1799 item = container.method_5438(slot);
+            if(item.method_7960()){
+                slots.add(new ControlSlot(slot, "", 0, "", Collections.emptyList()));
+                continue;
+            }
+            List<String> lore = new ArrayList<>();
+            for(String line : IntermediaryVersions.nbt.lore(backend.server, item))lore.add(plain(line));
+            slots.add(new ControlSlot(slot, FabricMaterialsV1_14.name(item.method_7909()), item.method_7947(), plain(IntermediaryVersions.player.textString(item.method_7964())), lore));
         }
+        return slots;
+    }
+    private static String plain(String text){return text.replaceAll("§[0-9A-FK-ORa-fk-or]", "");}
+    void click(class_3222 player, int slot, Screen.Click click){
+        Screen screen = screens.get(player.method_5667());
+        Screen.Entry entry = screen==null ? null : screen.entryAt(slot);
+        if(entry!=null&&entry.onClick!=null)entry.onClick.accept(click);
     }
     void submit(class_3222 player, String text){
         Consumer<String> input = inputs.remove(player.method_5667());
         if(input!=null)input.accept(text);
     }
-    private void queueClick(class_3222 player, Screen screen, class_1277 container, int slot){
+    private void queueClick(class_3222 player, Screen screen, class_1277 container, int slot, Screen.Click click){
         backend.connector.schedule(1, () -> {
             if(backend.server.method_3760().method_14602(player.method_5667())==player
                     && screens.get(player.method_5667())==screen
                     && inventories.get(player.method_5667())==container){
-                click(player, slot);
+                click(player, slot, click);
             }
         });
     }

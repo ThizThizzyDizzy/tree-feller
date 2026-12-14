@@ -3,6 +3,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.thizthizzydizzy.treefeller.core.control.Screen;
 import com.thizthizzydizzy.treefeller.core.nbt.NbtCompound;
 import com.thizthizzydizzy.treefeller.core.test.TestItem;
 import java.io.ByteArrayInputStream;
@@ -61,17 +62,26 @@ public class IntermediaryNbtOpsV1_14 implements IntermediaryNbtOps{
         return class_1799.method_7915(tag);
     }
     protected class_2519 stringTag(String value){return new class_2519(value);}
-    @Override public class_1799 withDisplay(MinecraftServer server, class_1799 stack, String title, String description){
+    @Override public class_1799 withDisplay(MinecraftServer server, class_1799 stack, Screen.Entry entry){
         class_2487 root = fromBytes(writeItem(server, stack));
         class_2487 tag = root.method_10545("tag") ? root.method_10562("tag") : new class_2487();
         class_2487 display = tag.method_10545("display") ? tag.method_10562("display") : new class_2487();
-        display.method_10582("Name", jsonText(title));
-        if(description!=null && !description.isEmpty()){
+        display.method_10582("Name", jsonText(entry.title));
+        if(!entry.lore.isEmpty()){
             class_2499 lore = new class_2499();
-            for(String line : description.split("\n"))lore.add(stringTag(jsonText(line)));
+            for(String line : entry.lore)lore.add(stringTag(jsonText(line)));
             display.method_10566("Lore", lore);
         }
         tag.method_10566("display", display);
+        if(entry.glint){
+            class_2487 enchantment = new class_2487();
+            enchantment.method_10582("id", "minecraft:unbreaking");
+            enchantment.method_10575("lvl", (short)1);
+            class_2499 enchantments = new class_2499();
+            enchantments.add(enchantment);
+            tag.method_10566("Enchantments", enchantments);
+            tag.method_10569("HideFlags", 1);
+        }
         root.method_10566("tag", tag);
         return readItem(server, toBytes(root));
     }

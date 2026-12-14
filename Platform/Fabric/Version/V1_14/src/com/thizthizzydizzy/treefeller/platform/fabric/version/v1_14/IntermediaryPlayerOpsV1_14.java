@@ -8,7 +8,7 @@ import com.thizthizzydizzy.treefeller.core.test.ITestPlatform.SoundObservation;
 import io.netty.channel.Channel;
 import java.lang.reflect.Field;
 import java.util.List;
-import java.util.function.IntConsumer;
+import java.util.function.BiConsumer;
 import net.minecraft.class_1277;
 import net.minecraft.class_1282;
 import net.minecraft.class_1297;
@@ -142,10 +142,10 @@ public class IntermediaryPlayerOpsV1_14 implements IntermediaryPlayerOps{
         catch(IllegalAccessException ex){throw new IllegalStateException(ex);}
         player.field_13987.method_14364(packet);
     }
-    @Override public void openControlMenu(class_3222 player, Screen screen, class_1277 container, IntConsumer onClick, Runnable onClose){
-        player.method_17355(new class_747((syncId, inv, p) -> new class_1707(class_3917.field_17327, syncId, inv, container, 6){
+    @Override public void openControlMenu(class_3222 player, Screen screen, class_1277 container, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose){
+        player.method_17355(new class_747((syncId, inv, p) -> new class_1707(menuType(screen.size), syncId, inv, container, screen.size/9){
             @Override public class_1799 method_7593(int slotId, int clickData, class_1713 actionType, class_1657 clickingPlayer){
-                if(slotId>=0 && slotId<54)onClick.accept(slotId);
+                controlClick(screen.size, slotId, clickData, actionType, onClick);
                 return class_1799.field_8037;
             }
             @Override public class_1799 method_7601(class_1657 p2, int index){return class_1799.field_8037;}
@@ -154,6 +154,21 @@ public class IntermediaryPlayerOpsV1_14 implements IntermediaryPlayerOps{
                 onClose.run();
             }
         }, literal(screen.title)));
+    }
+    protected static class_3917<class_1707> menuType(int size){
+        switch(size){
+            case 9:return class_3917.field_18664;
+            case 18:return class_3917.field_18665;
+            case 27:return class_3917.field_17326;
+            case 36:return class_3917.field_18666;
+            case 45:return class_3917.field_18667;
+            default:return class_3917.field_17327;
+        }
+    }
+    protected static void controlClick(int size, int slot, int button, class_1713 action, BiConsumer<Integer, Screen.Click> onClick){
+        if(slot>=0 && slot<size && (action==class_1713.field_7790||action==class_1713.field_7794) && (button==0||button==1)){
+            onClick.accept(slot, Screen.Click.of(button==1, action==class_1713.field_7794));
+        }
     }
     @Override public void closeScreen(class_3222 player){player.method_7346();}
     @Override public Channel channel(class_3222 player){

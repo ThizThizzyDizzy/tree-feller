@@ -7,7 +7,7 @@ import com.thizthizzydizzy.treefeller.core.test.ITestPlatform.ParticleObservatio
 import com.thizthizzydizzy.treefeller.core.test.ITestPlatform.SoundObservation;
 import io.netty.channel.Channel;
 import java.util.function.Consumer;
-import java.util.function.IntConsumer;
+import java.util.function.BiConsumer;
 import net.minecraft.class_1277;
 import net.minecraft.class_1297;
 import net.minecraft.class_1309;
@@ -49,7 +49,7 @@ public interface IntermediaryPlayerOps{
     boolean isOperator(MinecraftServer server, class_3222 player);
     class_3218 playerWorld(class_3222 player);
     void sendBlockChange(class_3222 player, class_2338 pos, class_2680 state);
-    void openControlMenu(class_3222 player, Screen screen, class_1277 container, IntConsumer onClick, Runnable onClose);
+    void openControlMenu(class_3222 player, Screen screen, class_1277 container, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose);
     void closeScreen(class_3222 player);
     Channel channel(class_3222 player);
     void observePacket(Object packet, PacketSink sink);

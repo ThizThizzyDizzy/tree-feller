@@ -1,4 +1,5 @@
 package com.thizthizzydizzy.treefeller.platform.fabric.version.v1_14;
+import com.thizthizzydizzy.treefeller.core.control.Screen;
 import com.thizthizzydizzy.treefeller.core.nbt.NbtAccess;
 import com.thizthizzydizzy.treefeller.core.test.TestItem;
 import java.util.List;
@@ -16,7 +17,7 @@ public interface IntermediaryNbtOps extends NbtAccess{
     class_2487 fromBytes(byte[] bytes);
     byte[] writeItem(MinecraftServer server, class_1799 stack);
     class_1799 readItem(MinecraftServer server, byte[] bytes);
-    class_1799 withDisplay(MinecraftServer server, class_1799 stack, String title, String description);
+    class_1799 withDisplay(MinecraftServer server, class_1799 stack, Screen.Entry entry);
     byte[] writeBlockEntity(class_3218 world, class_2586 entity);
     void readBlockEntity(class_3218 world, class_2680 state, class_2586 entity, byte[] bytes);
     int enchantmentLevel(MinecraftServer server, class_1799 stack, String name);

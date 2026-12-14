@@ -19,7 +19,11 @@ public final class Screen{
         return null;
     }
     public enum Click{
-        LEFT, RIGHT, SHIFT_LEFT, SHIFT_RIGHT
+        LEFT, RIGHT, SHIFT_LEFT, SHIFT_RIGHT;
+        public static Click of(boolean right, boolean shift){
+            if(shift)return right ? SHIFT_RIGHT : SHIFT_LEFT;
+            return right ? RIGHT : LEFT;
+        }
     }
     public static final class Entry{
         public final int slot;
