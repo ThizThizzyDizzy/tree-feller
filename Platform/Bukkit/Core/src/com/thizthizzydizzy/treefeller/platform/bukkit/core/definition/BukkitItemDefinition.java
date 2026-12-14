@@ -8,6 +8,7 @@ import com.thizthizzydizzy.treefeller.platform.bukkit.core.connector.BukkitEncha
 import org.bukkit.Material;
 import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
+import com.thizthizzydizzy.treefeller.core.identifier.LegacyIdentifiers.WoodVariant;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
@@ -51,7 +52,11 @@ public class BukkitItemDefinition extends ItemDefinition{
         if(stack==null||stack.getType()==Material.AIR)
             return (material==null||type()==Material.AIR)&&durability==null&&custom_name==null
                     &&lore==null&&custom_model_data==null&&attributes==null&&enchantments==null&&nbt==null;
-        if(material!=null&&type()!=stack.getType())return false;
+        if(material!=null){
+            if(type()!=stack.getType())return false;
+            WoodVariant variant=BukkitConnector.identifiers.woodVariant(material);
+            if(variant!=null&&!variant.matches(stack.getDurability()))return false;
+        }
         if(durability!=null&&!durability.matches(0, stack.getType().getMaxDurability(), stack.getType().getMaxDurability()-stack.getDurability()))
             return false;
 

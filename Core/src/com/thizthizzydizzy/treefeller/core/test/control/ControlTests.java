@@ -5,6 +5,7 @@ import com.thizthizzydizzy.treefeller.core.config.*;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeFellerConfiguration;
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
 import com.thizthizzydizzy.treefeller.core.control.*;
+import com.thizthizzydizzy.treefeller.core.debug.DebugLevel;
 import com.thizthizzydizzy.treefeller.core.player.PlayerSettings;
 import com.thizthizzydizzy.treefeller.core.test.*;
 import java.io.IOException;
@@ -12,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 public final class ControlTests{
     private static final String PLAYER=OptionTestSuite.PLAYER;
@@ -45,7 +47,7 @@ public final class ControlTests{
                 command(c,h,"reload","treefeller.reload=false | refuse reload");
                 command(c,h,"debug on","treefeller.debug=false | refuse debug");
                 command(c,h,"config","treefeller.config=false | refuse editor");
-                check(c,() -> equal(false,h.controlEntries(PLAYER).contains("global"),"Denied editor stays closed"));
+                check(c,() -> equal(false,h.controlEntries(PLAYER).contains("Global"),"Denied editor stays closed"));
                 command(c,h,"help","treefeller.help=true | list permitted help");
                 check(c,() -> {
                     List<String> messages=new ArrayList<>();for(ITestPlatform.MessageObservation m:capture.messages())messages.add(m.text);
@@ -105,15 +107,88 @@ public final class ControlTests{
         Path path=TreeFellerCore.connector.configurationPath();byte[] original;
         try{original=Files.exists(path)?Files.readAllBytes(path):null;}catch(IOException ex){throw new IllegalStateException(ex);}
         try{
-            command(c,h,"config","config | open editor");
-            click(c,h,"global");click(c,h,"trigger");click(c,h,"default_enabled");
-            check(c,() -> equal(false,TreeFellerCore.config.global.trigger.default_enabled,"Inventory boolean applies immediately"));
-            click(c,h,"cooldown");submit(c,h,"7");
-            check(c,() -> equal(7,TreeFellerCore.config.global.trigger.cooldown,"Numeric edit"));
-            click(c,h,"cooldown");submit(c,h,"\"invalid\"");
+            command(c,h,"config","config | open main menu");
+            waitForSlots(c,h,54);
+            c.waitTicks(12);
+            check(c,() -> {
+                List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+                equal(54,slots.size(),"Main menu has 54 slots");
+                assertReadable(slots,"Main menu");
+                assertSlot(slots,0,"WARNING","glass_pane");
+                assertSlot(slots,11,"Global","grass");
+                assertSlot(slots,13,"Tools","iron_axe");
+                assertSlot(slots,15,"Trees","sapling");
+                assertSlot(slots,20,"Messages","paper");
+                assertSlot(slots,22,"Debug","comparator");
+                assertSlot(slots,24,"Bukkit","anvil");
+                assertSlot(slots,40,"Save Configuration","concrete","wool");
+                long distinctMaterials=slots.stream().map(s -> s.material).filter(m -> !m.isEmpty()).distinct().count();
+                if(distinctMaterials<6)throw new AssertionError("Expected distinct category icons, got "+distinctMaterials+": "+slots.stream().map(s -> s.material).distinct().collect(Collectors.toList()));
+            });
+            click(c,h,"Global");
+            c.waitTicks(10);
+            check(c,() -> {
+                List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+                assertReadable(slots,"Global menu");
+                assertSlot(slots,0,"Trigger","lever");
+                assertSlot(slots,1,"Detection","compass");
+                assertSlot(slots,53,"Back","barrier");
+            });
+            click(c,h,"Trigger");
+            c.waitTicks(10);
+            check(c,() -> assertReadable(h.controlSlots(PLAYER),"Trigger menu"));
+            click(c,h,"Default Enabled");
+            c.waitTicks(10);
+            check(c,() -> {
+                List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+                equal(9,slots.size(),"Boolean editor has 9 slots");
+                assertReadable(slots,"Boolean editor");
+                assertSlot(slots,0,"True","paper");
+            });
+            click(c,h,"Set to FALSE");
+            c.waitTicks(8);
+            check(c,() -> {
+                equal(false,TreeFellerCore.config.global.trigger.default_enabled,"Boolean editor applies immediately");
+                assertSlot(h.controlSlots(PLAYER),0,"False","paper");
+            });
+            click(c,h,"Back");
+            click(c,h,"Cooldown");
+            c.waitTicks(10);
+            check(c,() -> {
+                List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+                equal(9,slots.size(),"Integer editor has 9 slots");
+                assertReadable(slots,"Integer editor");
+            });
+            click(c,h,"+10");
+            check(c,() -> equal(10,TreeFellerCore.config.global.trigger.cooldown,"Integer +10 button"));
+            click(c,h,"-1");
+            check(c,() -> equal(9,TreeFellerCore.config.global.trigger.cooldown,"Integer -1 button"));
+            clickSlot(c,h,0,"Cooldown display | type 7");
+            submit(c,h,"7");
+            check(c,() -> equal(7,TreeFellerCore.config.global.trigger.cooldown,"Numeric text edit"));
+            clickSlot(c,h,0,"Cooldown display | reject invalid");
+            submit(c,h,"\"invalid\"");
             check(c,() -> equal(7,TreeFellerCore.config.global.trigger.cooldown,"Invalid edit leaves configuration intact"));
-            click(c,h,"Save configuration");
-            check(c,() -> {equal(7,ConfigReader.read(path).global.trigger.cooldown,"Saved numeric value");equal(false,ConfigReader.read(path).global.trigger.default_enabled,"Saved boolean");h.closeControl(PLAYER);});
+            click(c,h,"Back");
+            click(c,h,"Back");
+            click(c,h,"Back");
+            click(c,h,"Debug");
+            c.waitTicks(6);
+            check(c,() -> assertReadable(h.controlSlots(PLAYER),"Debug menu"));
+            click(c,h,"Text Level");
+            c.waitTicks(8);
+            check(c,() -> assertReadable(h.controlSlots(PLAYER),"Enum editor"));
+            click(c,h,"Set to SUMMARY");
+            check(c,() -> equal(DebugLevel.SUMMARY,TreeFellerCore.config.debug.text_level,"Enum editor applies immediately"));
+            click(c,h,"Back");
+            click(c,h,"Back");
+            click(c,h,"Save Configuration");
+            check(c,() -> {
+                equal(7,ConfigReader.read(path).global.trigger.cooldown,"Saved numeric value");
+                equal(false,ConfigReader.read(path).global.trigger.default_enabled,"Saved boolean");
+                equal(DebugLevel.SUMMARY,ConfigReader.read(path).debug.text_level,"Saved enum");
+                h.closeControl(PLAYER);
+            });
             check(c,() -> TreeFellerCore.config.global.trigger.cooldown=99);
             label(c,h,"reload from console | no player context required");
             c.executeConsole("treefeller reload");c.waitTicks(5);
@@ -127,26 +202,61 @@ public final class ControlTests{
             command(c,h,"reload","reload malformed config | retain live configuration");
             check(c,() -> equal(7,TreeFellerCore.config.global.trigger.cooldown,"Failed reload preserved live value"));
             command(c,h,"config","config | tools, trees, effects, messages");
-            click(c,h,"tools");click(c,h,"Add entry");submit(c,h,"{item=diamond_axe}");
-            check(c,() -> equal(true,TreeFellerCore.config.tools.length>0,"Tool added"));
-            click(c,h,"Back");click(c,h,"messages");click(c,h,"toggle_on");click(c,h,"chat");submit(c,h,"\"Editor message\"");
+            waitForSlots(c,h,54);
+            click(c,h,"Tools");
+            c.waitTicks(8);
+            check(c,() -> assertReadable(h.controlSlots(PLAYER),"Tools menu"));
+            int toolsBefore=TestArena.onServer(c,() -> TreeFellerCore.config.tools.length);
+            click(c,h,"Add Tool");submit(c,h,"{item=diamond_axe}");
+            check(c,() -> {
+                equal(toolsBefore+1,TreeFellerCore.config.tools.length,"Tool added");
+                List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+                assertReadable(slots,"Tools menu after add");
+                assertSlot(slots,toolsBefore,"Tool #"+toolsBefore,"diamond_axe");
+            });
+            click(c,h,"Back");
+            click(c,h,"Messages");
+            click(c,h,"Toggle On");
+            click(c,h,"Chat");
+            click(c,h,"Edit Value");submit(c,h,"Editor message");
             check(c,() -> equal("Editor message",TreeFellerCore.config.messages.toggle_on.chat,"Message edited"));
-            click(c,h,"Back");click(c,h,"Back");click(c,h,"global");click(c,h,"result");click(c,h,"effects");
-            // Nullable sections and values can be created through their typed configuration representation.
-            submit(c,h,"[]");click(c,h,"effects");click(c,h,"Add entry");submit(c,h,"{type=SOUND,location=TOOL,sound=block.note_block.bell}");
+            click(c,h,"Back");click(c,h,"Back");click(c,h,"Back");
+            click(c,h,"Global");click(c,h,"Result");
+            c.waitTicks(10);
+            check(c,() -> {
+                List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+                assertReadable(slots,"Result menu");
+                long distinctMaterials=slots.stream().map(s -> s.material).filter(m -> !m.isEmpty()).distinct().count();
+                if(distinctMaterials<12)throw new AssertionError("Expected distinct semantic icons in Result menu, got "+distinctMaterials+": "+slots.stream().map(s -> s.material).distinct().collect(Collectors.toList()));
+            });
+            click(c,h,"Effects");
+            click(c,h,"Add Effect");submit(c,h,"{type=SOUND,location=TOOL,sound=block.note_block.bell}");
             check(c,() -> equal(1,TreeFellerCore.config.global.result.effects.length,"Effect added"));
-            click(c,h,"[0]");click(c,h,"volume");submit(c,h,"0.5");
+            click(c,h,"Effect #0");click(c,h,"Volume");
+            clickSlot(c,h,0,"Volume display | type 0.5");submit(c,h,"0.5");
             check(c,() -> equal(0.5f,TreeFellerCore.config.global.result.effects[0].volume,"Effect edited"));
-            click(c,h,"Back");click(c,h,"[0]");click(c,h,"Reset / inherit");
+            click(c,h,"Back");click(c,h,"Delete Entry");
             check(c,() -> equal(0,TreeFellerCore.config.global.result.effects.length,"Effect removed"));
-            click(c,h,"Back");click(c,h,"Back");click(c,h,"Back");click(c,h,"trees");click(c,h,"Add entry");submit(c,h,"{trunk=[oak_log],leaves=[oak_leaves]}");
-            check(c,() -> equal(true,TreeFellerCore.config.trees.length>0,"Tree added"));
-            click(c,h,"Back");click(c,h,"global");click(c,h,"trigger");click(c,h,"cooldown");
+            click(c,h,"Back");click(c,h,"Back");click(c,h,"Back");
+            click(c,h,"Trees");
+            c.waitTicks(10);
+            int treesBefore=TestArena.onServer(c,() -> TreeFellerCore.config.trees.length);
+            String treeEntry=TestArena.onServer(c,() -> "{trunk=["+(h.supportsMaterial("oak_log")?"oak_log":"log")+"],leaves=["+(h.supportsMaterial("oak_leaves")?"oak_leaves":"leaves")+"]}");
+            click(c,h,"Add Tree");submit(c,h,treeEntry);
+            check(c,() -> {
+                equal(treesBefore+1,TreeFellerCore.config.trees.length,"Tree added");
+                List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+                assertReadable(slots,"Trees menu after add");
+                assertSlot(slots,treesBefore,"Tree #"+treesBefore,"log");
+            });
+            click(c,h,"Back");click(c,h,"Global");click(c,h,"Trigger");click(c,h,"Cooldown");
+            clickSlot(c,h,0,"Cooldown display | pending stale edit");
             check(c,() -> {try{ConfigWriter.write(path,TreeFellerCore.config);}catch(IOException ex){throw new IllegalStateException(ex);}});
             command(c,h,"reload","reload while input pending | reject stale edit");
             submit(c,h,"23");
             check(c,() -> equal(7,TreeFellerCore.config.global.trigger.cooldown,"Stale edit refused"));
-            click(c,h,"global");click(c,h,"trigger");click(c,h,"cooldown");
+            click(c,h,"Global");click(c,h,"Trigger");click(c,h,"Cooldown");
+            clickSlot(c,h,0,"Cooldown display | pending revoked edit");
             Runnable revoke=TestArena.onServer(c,() -> h.permissions(PLAYER,Collections.singletonMap("treefeller.config",false)));
             try{submit(c,h,"99");check(c,() -> equal(7,TreeFellerCore.config.global.trigger.cooldown,"Revoked editor permission refused"));}
             finally{check(c,revoke);}
@@ -155,9 +265,44 @@ public final class ControlTests{
             try{if(original==null)Files.deleteIfExists(path);else Files.write(path,original);}catch(IOException ex){throw new IllegalStateException(ex);}
         }
     }
+    private static void assertReadable(List<ITestPlatform.ControlSlot> slots,String context){
+        if(slots.isEmpty())throw new AssertionError(context+": no inventory open");
+        for(ITestPlatform.ControlSlot slot : slots){
+            if(slot.title.contains("\":")||slot.title.contains("{\""))
+                throw new AssertionError(context+" slot "+slot.slot+" has raw JSON in title: "+slot.title);
+            for(String line : slot.lore){
+                if(line.contains("\":")||line.contains("{\""))
+                    throw new AssertionError(context+" slot "+slot.slot+" ("+slot.title+") has raw JSON in lore: "+line);
+                if(line.length()>55)
+                    throw new AssertionError(context+" slot "+slot.slot+" ("+slot.title+") lore line too long ("+line.length()+"): "+line);
+            }
+        }
+    }
+    private static void assertSlot(List<ITestPlatform.ControlSlot> slots,int index,String expectedTitle,String... allowedMaterialSubstrings){
+        if(index<0||index>=slots.size())throw new AssertionError("Missing slot "+index+" (size "+slots.size()+")");
+        ITestPlatform.ControlSlot slot=slots.get(index);
+        equal(expectedTitle,slot.title,"Slot "+index+" title");
+        if(allowedMaterialSubstrings.length>0){
+            for(String sub : allowedMaterialSubstrings){
+                if(slot.material.contains(sub))return;
+            }
+            throw new AssertionError("Slot "+index+" ("+expectedTitle+") unexpected material: "+slot.material+", expected one of "+Arrays.toString(allowedMaterialSubstrings));
+        }
+    }
+    private static void waitForSlots(TestContext c,ITestPlatform h,int expectedSize){
+        for(int i=0;i<30;i++){
+            int size=TestArena.onServer(c,() -> h.controlSlots(PLAYER).size());
+            if(size==expectedSize)return;
+            c.waitTicks(2);
+        }
+    }
     private static void click(TestContext c,ITestPlatform h,String title){
         label(c,h,"config | "+title);
-        TestArena.onServer(c,() -> {List<String> entries=h.controlEntries(PLAYER);int slot=entries.indexOf(title);if(slot<0)throw new AssertionError("Missing UI entry "+title+": "+entries);h.clickControl(PLAYER,slot);return null;});c.waitTicks(2);
+        TestArena.onServer(c,() -> {List<String> entries=h.controlEntries(PLAYER);int slot=entries.indexOf(title);if(slot<0)throw new AssertionError("Missing UI entry "+title+": "+entries);h.clickControl(PLAYER,slot);return null;});c.waitTicks(3);
+    }
+    private static void clickSlot(TestContext c,ITestPlatform h,int slot,String description){
+        label(c,h,description);
+        check(c,() -> h.clickControl(PLAYER,slot));c.waitTicks(3);
     }
     private static void submit(TestContext c,ITestPlatform h,String text){label(c,h,"config value="+text);check(c,() -> h.submitControlText(PLAYER,text));c.waitTicks(2);}
     private static void command(TestContext c,ITestPlatform h,String args,String description){label(c,h,description);c.sendPlayerCommand("treefeller "+args);}

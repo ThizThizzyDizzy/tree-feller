@@ -12,6 +12,12 @@ public interface BukkitBlockDataConnector{
     void place(Block block, com.thizthizzydizzy.treefeller.core.connector.world.BlockSnapshot data);
     org.bukkit.entity.FallingBlock spawn(Location location, com.thizthizzydizzy.treefeller.core.connector.world.BlockSnapshot data);
     boolean passable(Block block);
+    default boolean matchesMaterial(Block block,Material material,String key){
+        return block.getType()==material;
+    }
+    default void setMaterial(Block block,Material material,String key){
+        if(block.getType()!=material)block.setType(material,false);
+    }
     public boolean supportsTestMaterial(String material);
     public void setTestBlock(Block block, String material, BlockAxis axis, int leafDistance);
     public String testBlockState(Block block);

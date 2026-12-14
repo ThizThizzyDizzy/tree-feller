@@ -2,6 +2,8 @@ package com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_8;
 import com.thizthizzydizzy.treefeller.platform.bukkit.core.definition.BukkitItemDefinition;
 import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
+import com.thizthizzydizzy.treefeller.core.identifier.LegacyIdentifiers.WoodVariant;
+import com.thizthizzydizzy.treefeller.platform.bukkit.core.connector.BukkitConnector;
 import com.thizthizzydizzy.treefeller.core.connector.world.BlockAxis;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.BukkitBlockDataConnector;
 import java.util.Collection;
@@ -60,6 +62,21 @@ public class BukkitBlockDataConnectorV1_8 implements BukkitBlockDataConnector{
         Snapshot s=(Snapshot)data;return location.getWorld().spawnFallingBlock(location,s.material,s.data);
     }
     @Override public boolean passable(Block block){return !block.getType().isSolid();}
+    @Override public boolean matchesMaterial(Block block,Material material,String key){
+        if(block.getType()!=material)return false;
+        WoodVariant variant=BukkitConnector.identifiers.woodVariant(key);
+        return variant==null||variant.matches(block.getData());
+    }
+    @Override public void setMaterial(Block block,Material material,String key){
+        WoodVariant variant=BukkitConnector.identifiers.woodVariant(key);
+        if(variant==null){
+            BukkitBlockDataConnector.super.setMaterial(block,material,key);
+        }else if(block.getType()!=material){
+            block.setTypeIdAndData(material.getId(),(byte)variant.data,false);
+        }else if(!variant.matches(block.getData())){
+            block.setData((byte)variant.apply(block.getData()),false);
+        }
+    }
 
     private Material testMaterial(String name){
         switch(name){

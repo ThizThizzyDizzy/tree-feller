@@ -169,6 +169,10 @@ public class BukkitConnector implements TreeFellerConnector{
             item.material = Identifiers.name(IdentifierType.ITEM,m);
             items.put(itemKey.replaceFirst("^minecraft:",""), item);
         }
+        identifiers.materialVariants(IdentifierType.BLOCK).forEach((key,material) ->
+                blocks.put(key.replaceFirst("^minecraft:",""),new BukkitBlockDefinition(key)));
+        identifiers.materialVariants(IdentifierType.ITEM).forEach((key,material) ->
+                items.put(key.replaceFirst("^minecraft:",""),new BukkitItemDefinition(key)));
         DefaultConfigBuilder.build(config, blocks, items);
     }
     @Override

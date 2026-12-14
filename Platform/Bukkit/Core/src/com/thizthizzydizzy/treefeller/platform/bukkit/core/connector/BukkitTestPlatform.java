@@ -13,6 +13,7 @@ import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.Config;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigValue;
 import com.thizthizzydizzy.treefeller.platform.bukkit.core.TreeFellerBukkit;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +23,7 @@ import java.util.Map.Entry;
 import java.util.UUID;
 import java.util.function.LongPredicate;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -80,10 +82,28 @@ public class BukkitTestPlatform implements ITestPlatform{
         return player;
     }
     @Override public List<String> controlEntries(String name){
-        List<String> entries=new ArrayList<>();
-        for(ItemStack item:player(name).getOpenInventory().getTopInventory().getContents())
-            entries.add(item==null||!item.hasItemMeta()?"":item.getItemMeta().getDisplayName());
+        List<String> entries = new ArrayList<>();
+        for(ControlSlot slot : controlSlots(name))entries.add(slot.title);
         return entries;
+    }
+    @Override public List<ControlSlot> controlSlots(String name){
+        List<ControlSlot> slots = new ArrayList<>();
+        ItemStack[] contents = player(name).getOpenInventory().getTopInventory().getContents();
+        for(int i = 0; i<contents.length; i++){
+            ItemStack item = contents[i];
+            if(item==null||item.getType()==Material.AIR){
+                slots.add(new ControlSlot(i, "", 0, "", Collections.emptyList()));
+                continue;
+            }
+            ItemMeta meta = item.hasItemMeta()?item.getItemMeta():null;
+            String title = meta!=null&&meta.hasDisplayName()?ChatColor.stripColor(meta.getDisplayName()):"";
+            List<String> lore = new ArrayList<>();
+            if(meta!=null&&meta.hasLore()){
+                for(String line : meta.getLore())lore.add(ChatColor.stripColor(line));
+            }
+            slots.add(new ControlSlot(i, item.getType().name().toLowerCase(Locale.ROOT), item.getAmount(), title, lore));
+        }
+        return slots;
     }
     @Override public void clickControl(String name,int slot){
         Bukkit.getPluginManager().callEvent(new InventoryClickEvent(player(name).getOpenInventory(),

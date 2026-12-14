@@ -12,6 +12,8 @@ import com.thizthizzydizzy.treefeller.core.debug.TreeFellerDebugger;
 import com.thizthizzydizzy.treefeller.core.test.TreeFellerTestSequences;
 import org.spongepowered.api.Sponge;
 import org.spongepowered.api.block.BlockSnapshot;
+import org.spongepowered.api.block.BlockState;
+import org.spongepowered.api.block.BlockTypes;
 import org.spongepowered.api.event.entity.SpawnEntityEvent;
 import org.spongepowered.api.event.entity.MoveEntityEvent;
 import org.spongepowered.api.event.game.state.GameStoppingServerEvent;
@@ -112,6 +114,31 @@ public class TreeFellerSponge{
                     try{if(location.getBlock().equals(transaction.getOriginal().getState()))SpongeNbt.restore(world(location.getExtent()),position,current);}
                     finally{internalChanges--;}
                 }
+            });
+        }
+    }
+    @Listener(order=Order.POST) public void onBlockTransactions(ChangeBlockEvent.Post event){
+        if(internalChanges>0||event.isCancelled()||internalBlocks.isEmpty())return;
+        for(Transaction<BlockSnapshot> transaction:event.getTransactions()){
+            if(!transaction.isValid()||transaction.getCustom().isPresent())continue;
+            BlockSnapshot original=transaction.getOriginal();
+            BlockState updated=transaction.getFinal().getState();
+            BlockState previous=original.getState();
+            if(previous.equals(updated)||!previous.getTrait("check_decay")
+                    .flatMap(trait -> previous.withTrait(trait,true)).filter(updated::equals).isPresent())continue;
+            original.getLocation().ifPresent(location -> {
+                World target=location.getExtent();
+                long pos=BlockPos.toPos(location.getBlockX(),location.getBlockY(),location.getBlockZ());
+                Set<Long> changed=internalBlocks.get(target.getUniqueId());
+                if(changed==null||!changed.contains(pos)||location.getBlockType()!=BlockTypes.AIR)return;
+                // Sponge replays the log break's captured decay updates after this event.
+                // A decay flag update must not bring back a leaf TreeFeller already removed.
+                connector.schedule(1,() -> {
+                    if(transaction.isValid()&&!transaction.getCustom().isPresent()
+                            &&Sponge.getServer().getWorld(target.getUniqueId()).orElse(null)==target
+                            &&target.getChunkAtBlock(location.getBlockPosition()).isPresent()
+                            &&location.getBlock().equals(updated))world(target).removeBlock(pos);
+                });
             });
         }
     }
