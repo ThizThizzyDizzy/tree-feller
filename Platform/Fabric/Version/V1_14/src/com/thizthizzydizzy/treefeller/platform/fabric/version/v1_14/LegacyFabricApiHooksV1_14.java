@@ -58,6 +58,7 @@ final class LegacyFabricApiHooksV1_14{
             return super.method_14266(pos);
         }
         private static boolean isBlockBreakingRestricted(class_3218 world, class_3222 player, class_2338 pos, class_1934 mode){
+            if(IntermediaryVersions.atLeast("1.14.4"))return player.method_21701(world, pos, mode);
             if(!mode.method_8387())return false;
             if(mode==class_1934.field_9219)return true;
             if(player.method_7294())return false;

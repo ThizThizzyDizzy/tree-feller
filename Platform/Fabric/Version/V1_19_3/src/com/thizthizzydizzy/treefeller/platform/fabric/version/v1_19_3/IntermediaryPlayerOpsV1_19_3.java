@@ -19,7 +19,6 @@ import net.minecraft.class_3414;
 import org.joml.Vector3f;
 public class IntermediaryPlayerOpsV1_19_3 extends IntermediaryPlayerOpsV1_19_1{
     private static final Field BLOCK_STATE_FIELD = declaredField(class_2388.class, "field_11182");
-    private static final Field ITEM_STACK_FIELD = declaredField(class_2392.class, "field_11190");
     private static final Field PLAY_CONNECTION = declaredField(class_3244.class, "field_14127");
     private static final Field PLAY_CHANNEL = declaredField(class_2535.class, "field_11651");
     @Override public Channel channel(class_3222 player){
@@ -41,8 +40,8 @@ public class IntermediaryPlayerOpsV1_19_3 extends IntermediaryPlayerOpsV1_19_1{
             class_2390 dust = (class_2390)effect;
             Vector3f color = dust.method_33119();
             r = color.x(); g = color.y(); b = color.z(); size = dust.method_33120();
-        }else if(effect instanceof class_2392 && ITEM_STACK_FIELD!=null){
-            class_1799 stack = (class_1799)getField(ITEM_STACK_FIELD, effect);
+        }else if(effect instanceof class_2392 && ITEM_PARTICLE_STACK!=null){
+            class_1799 stack = (class_1799)getField(ITEM_PARTICLE_STACK, effect);
             if(stack!=null)desc += " "+IntermediaryVersions.registries.itemId(stack.method_7909());
         }else if(effect instanceof class_2388 && BLOCK_STATE_FIELD!=null){
             class_2680 state = (class_2680)getField(BLOCK_STATE_FIELD, effect);

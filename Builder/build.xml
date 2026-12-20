@@ -127,6 +127,51 @@
         <ant antfile="../Platform/Fabric/Version/V1_21_6/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
         <ant antfile="../Platform/Fabric/Version/V1_21_11/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
         <ant antfile="../Platform/Fabric/Version/V26/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <echo message="Building Forge and NeoForge bootstrappers and connectors..."/>
+        <ant antfile="../Platform/Forge/Bootstrap/Tweaker/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Bootstrap/SPI/Core/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Bootstrap/SPI/Version/V1_13_2/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Bootstrap/SPI/Version/V1_14_4/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Bootstrap/SPI/Version/V1_15_2/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Bootstrap/SPI/Version/V1_17_1/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Bootstrap/SPI/Version/V1_18_2/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Bootstrap/SPI/Version/V1_19/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Bootstrap/SPI/Version/V1_20_3/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Core/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/Mojang/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/MojangV1_20_5/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/MojangV1_21/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/MojangV1_21_2/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/MojangV1_21_6/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/MojangV1_21_11/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/MojangV26/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/SrgModern/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/SrgModernV1_19/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/SrgModernV1_19_3/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/SrgModernV1_17_1/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/SrgModernV1_18_2/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/SrgFlattened/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/SrgFlattenedV1_15/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Backend/SrgFlattenedV1_14/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_7_10/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_8_9/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_9/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_9_4/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_10_2/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_12_2/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_13_2/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_14_4/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_16_5/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_17_1/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_18_2/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_20_4/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_21_5/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_21_8/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Forge/Version/V1_21_11/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Neoforge/Bootstrap/SPI/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Neoforge/Version/V1_20_2/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Neoforge/Version/V1_20_6/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
+        <ant antfile="../Platform/Neoforge/Version/V26/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
         <echo message="Building platforms..."/>
         
         <subant target="jar" failonerror="false"> <!-- failonerror=false to allow building for one platform when all others fail -->
@@ -140,6 +185,8 @@
                 <exclude name="Platform/Folia/**/build.xml"/>
                 <exclude name="Platform/Sponge/**/build.xml"/>
                 <exclude name="Platform/Fabric/**/build.xml"/>
+                <exclude name="Platform/Forge/**/build.xml"/>
+                <exclude name="Platform/Neoforge/**/build.xml"/>
             </fileset>
         </subant>
         
@@ -178,13 +225,15 @@
                 <include name="Platform/**/dist/*.jar"/>
                 <include name="Libraries/embedded/*.jar"/>
                 <exclude name="**/Forge/Version/**/dist/*.jar"/>
-                <exclude name="**/Neoforge/Version/V1_20_2/dist/*.jar"/>
+                <exclude name="**/Forge/Backend/**/dist/*.jar"/>
+                <exclude name="**/Neoforge/Version/**/dist/*.jar"/>
             </zipgroupfileset>
             
             <mappedresources>
                 <zipfileset dir=".." prefix="META-INF/jars">
                     <include name="**/Forge/Version/**/dist/*.jar"/>
-                    <include name="**/Neoforge/Version/V1_20_2/dist/*.jar"/>
+                    <include name="**/Forge/Backend/**/dist/*.jar"/>
+                    <include name="**/Neoforge/Version/**/dist/*.jar"/>
                 </zipfileset>
                 
                 <chainedmapper>

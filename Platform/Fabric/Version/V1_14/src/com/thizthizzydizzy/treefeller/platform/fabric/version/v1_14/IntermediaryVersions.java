@@ -12,6 +12,8 @@ public final class IntermediaryVersions{
             VersionMatcher.by(VersionMatcher.VersionType.MINECRAFT)
                     .ascending("v1_14.IntermediaryHooksV1_14")
                     .atVersion("1.16.5", "v1_16.IntermediaryHooksV1_16")
+                    .atVersion("1.17", "v1_14.IntermediaryHooksV1_14")
+                    .atVersion("1.17.1", "v1_16.IntermediaryHooksV1_16")
                     .atVersion("1.19", "v1_19.IntermediaryHooksV1_19")
                     .atVersion("1.19.1", "v1_19.IntermediaryHooksV1_19_1")
                     .atVersion("1.19.3", "v1_19_3.IntermediaryHooksV1_19_3")
@@ -60,7 +62,8 @@ public final class IntermediaryVersions{
     public static final IntermediaryPlayerOps player = load(IntermediaryPlayerOps.class,
             VersionMatcher.by(VersionMatcher.VersionType.MINECRAFT)
                     .ascending("v1_14.IntermediaryPlayerOpsV1_14")
-                    .atVersion("1.16", "v1_16.IntermediaryPlayerOpsV1_16")
+                    .atVersion("1.16", "v1_16.IntermediaryPlayerOpsV1_16_1")
+                    .atVersion("1.16.2", "v1_16.IntermediaryPlayerOpsV1_16")
                     .atVersion("1.17", "v1_17.IntermediaryPlayerOpsV1_17")
                     .atVersion("1.19", "v1_19.IntermediaryPlayerOpsV1_19")
                     .atVersion("1.19.1", "v1_19.IntermediaryPlayerOpsV1_19_1")

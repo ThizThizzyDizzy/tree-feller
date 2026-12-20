@@ -67,7 +67,7 @@ public class IntermediaryPlayerOpsV1_14 implements IntermediaryPlayerOps{
     private static final Field DUST_B = declaredField(class_2390.class, "field_11185");
     private static final Field DUST_SCALE = declaredField(class_2390.class, "field_11184");
     private static final Field BLOCK_PARTICLE_STATE = declaredField(class_2388.class, "field_11182");
-    private static final Field ITEM_PARTICLE_STACK = declaredField(class_2392.class, "field_11190");
+    protected static final Field ITEM_PARTICLE_STACK = declaredField(class_2392.class, "field_11192");
     private static final Field SOUND_EVENT = declaredField(class_2767.class, "field_12661");
     private static final Field SOUND_CAT = declaredField(class_2767.class, "field_12660");
     private static final Field SOUND_X = declaredField(class_2767.class, "field_12659");

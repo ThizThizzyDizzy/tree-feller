@@ -25,7 +25,6 @@ import net.minecraft.class_5894;
 import net.minecraft.class_747;
 public class IntermediaryPlayerOpsV1_17 extends IntermediaryPlayerOpsV1_16{
     private static final Field BLOCK_STATE_FIELD = declaredField(class_2388.class, "field_11182");
-    private static final Field ITEM_STACK_FIELD = declaredField(class_2392.class, "field_11190");
     @Override public class_1661 inventory(class_3222 player){return player.method_31548();}
     @Override public void setGameMode(class_3222 player, class_1934 mode){player.method_7336(mode);}
     @Override public void setMayFly(class_3222 player, boolean mayFly, boolean flying){
@@ -55,8 +54,8 @@ public class IntermediaryPlayerOpsV1_17 extends IntermediaryPlayerOpsV1_16{
             g = color.method_4945();
             b = color.method_4947();
             size = dust.method_33120();
-        }else if(effect instanceof class_2392 && ITEM_STACK_FIELD!=null){
-            class_1799 stack = (class_1799)getField(ITEM_STACK_FIELD, effect);
+        }else if(effect instanceof class_2392 && ITEM_PARTICLE_STACK!=null){
+            class_1799 stack = (class_1799)getField(ITEM_PARTICLE_STACK, effect);
             if(stack!=null)desc += " "+IntermediaryVersions.registries.itemId(stack.method_7909());
         }else if(effect instanceof class_2388 && BLOCK_STATE_FIELD!=null){
             class_2680 state = (class_2680)getField(BLOCK_STATE_FIELD, effect);

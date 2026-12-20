@@ -1,0 +1,38 @@
+package com.thizthizzydizzy.treefeller.platform.forge.backend.mojang;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+public interface MojangWorldOps{
+    int minHeight(ServerLevel level);
+    int maxHeight(ServerLevel level);
+    String getBiome(ServerLevel level, BlockPos pos);
+    void setBiome(ServerLevel level, int x, int y, int z, String biomeId);
+    ParticleOptions dustParticle(int r, int g, int b, float scale);
+    ParticleOptions itemParticle(ParticleType<?> type, ItemStack stack);
+    ParticleOptions blockParticle(ParticleType<?> type, BlockState state);
+    void sendParticles(ServerLevel level, ParticleOptions effect, double x, double y, double z, int count, double dx, double dy, double dz, double speed);
+    void playSound(ServerLevel level, double x, double y, double z, SoundEvent sound, float volume, float pitch);
+    void createExplosion(ServerLevel level, double x, double y, double z, float power, boolean fire);
+    List<Entity> allEntities(ServerLevel level);
+    List<ItemStack> getDrops(BlockState state, ServerLevel level, BlockPos pos, BlockEntity be, ServerPlayer player, ItemStack tool);
+    int getRandomTickSpeed(ServerLevel level);
+    void setRandomTickSpeed(MinecraftServer server, ServerLevel level, int value);
+    boolean getMobSpawning(ServerLevel level);
+    void setMobSpawning(MinecraftServer server, ServerLevel level, boolean value);
+    boolean getDaylightCycle(ServerLevel level);
+    void setDaylightCycle(MinecraftServer server, ServerLevel level, boolean value);
+    void clearWeather(ServerLevel level);
+    void setTimeOfDay(ServerLevel level, long ticks);
+    long getTimeOfDay(ServerLevel level);
+    void setBlockNoPhysics(ServerLevel level, BlockPos pos, BlockState state);
+    boolean isClientSide(ServerLevel level);
+}

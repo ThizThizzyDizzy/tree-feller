@@ -1,0 +1,53 @@
+package com.thizthizzydizzy.treefeller.platform.forge.backend.mojang;
+import com.thizthizzydizzy.treefeller.core.control.Screen;
+import com.thizthizzydizzy.treefeller.core.test.ITestPlatform.ExplosionObservation;
+import com.thizthizzydizzy.treefeller.core.test.ITestPlatform.MessageObservation;
+import com.thizthizzydizzy.treefeller.core.test.ITestPlatform.ParticleObservation;
+import com.thizthizzydizzy.treefeller.core.test.ITestPlatform.SoundObservation;
+import io.netty.channel.Channel;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.state.BlockState;
+public interface MojangPlayerOps{
+    interface PacketSink{
+        void message(MessageObservation msg);
+        void particle(ParticleObservation particle);
+        void sound(SoundObservation sound);
+        void explosion(ExplosionObservation explosion);
+    }
+    void sendMessage(ServerPlayer player, String message, boolean actionBar);
+    GameType gameMode(ServerPlayer player);
+    void setGameMode(ServerPlayer player, GameType mode);
+    double getFallDistance(Entity entity);
+    void setFallDistance(Entity entity, double distance);
+    void damageEntity(ServerLevel level, LivingEntity target, float damage);
+    void damageFalling(ServerLevel level, Entity source, LivingEntity target, float damage);
+    void setExhaustion(ServerPlayer player, float exhaustion);
+    float getExhaustion(ServerPlayer player);
+    boolean isOperator(MinecraftServer server, ServerPlayer player);
+    ServerLevel playerWorld(ServerPlayer player);
+    void sendBlockChange(ServerPlayer player, BlockPos pos, BlockState state);
+    void openControlMenu(ServerPlayer player, Screen screen, SimpleContainer container, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose);
+    void closeScreen(ServerPlayer player);
+    Channel channel(ServerPlayer player);
+    void observePacket(Object packet, PacketSink sink);
+    void setMayFly(ServerPlayer player, boolean mayFly, boolean flying);
+    void setArmorStandMarker(Entity stand, ServerLevel level, double x, double y, double z);
+    boolean isArmorStandMarker(Entity stand);
+    Set<String> entityTags(Entity entity);
+    Entity spawnVillager(ServerLevel level, double x, double y, double z);
+    void sendSystemFeedback(CommandSourceStack source, String message);
+    ServerPlayer commandPlayer(CommandSourceStack source);
+    void applyFallingGravity(Entity entity);
+    void checkInsideBlocks(Entity entity);
+    boolean entityOnClient(Entity entity);
+}

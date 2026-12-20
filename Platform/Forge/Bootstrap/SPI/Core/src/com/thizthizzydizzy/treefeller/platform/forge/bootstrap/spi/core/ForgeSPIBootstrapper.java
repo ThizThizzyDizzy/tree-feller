@@ -61,7 +61,7 @@ public class ForgeSPIBootstrapper implements IModLocator{
         System.out.println("Identified Minecraft version as "+version);
 
         String bootstrapperName = VersionMatcher.by(VersionMatcher.VersionType.MINECRAFT).ascending((String)null)
-            .atVersion("1.14.4", "v1_14_4.ForgeSPIBootstrapperV1_14_4")
+            .atVersion("1.14", "v1_14_4.ForgeSPIBootstrapperV1_14_4")
             .atVersion("1.15.2", "v1_15_2.ForgeSPIBootstrapperV1_15_2")
             .atVersion("1.17.1", "v1_17_1.ForgeSPIBootstrapperV1_17_1")
             .atVersion("1.18.2", "v1_18_2.ForgeSPIBootstrapperV1_18_2")
@@ -82,14 +82,20 @@ public class ForgeSPIBootstrapper implements IModLocator{
         bootstrapper.initArguments(initArguments);
 
         String platformName = VersionMatcher.by(VersionMatcher.VersionType.MINECRAFT).ascending((String)null)
-            .atVersion("1.14.4", "TreeFellerPlatformForgeVersionV1_21_5.jar")
-            .atVersion("1.21.6", "TreeFellerPlatformForgeVersionV1_21_11.jar")
+            .atVersion("1.14", "TreeFellerPlatformForgeVersionV1_14_4.jar")
+            .atVersion("1.16", "TreeFellerPlatformForgeVersionV1_16_5.jar")
+            .atVersion("1.17", "TreeFellerPlatformForgeVersionV1_17_1.jar")
+            .atVersion("1.18", "TreeFellerPlatformForgeVersionV1_18_2.jar")
+            .atVersion("1.19", "TreeFellerPlatformForgeVersionV1_20_4.jar")
+            .atVersion("1.20.6", "TreeFellerPlatformForgeVersionV1_21_5.jar")
+            .atVersion("1.21.6", "TreeFellerPlatformForgeVersionV1_21_8.jar")
+            .atVersion("1.21.9", "TreeFellerPlatformForgeVersionV1_21_11.jar")
             .match(version);
 
         System.out.println("Selected Forge Platform: "+platformName);
 
         boolean shouldCopyCore = VersionMatcher.by(VersionMatcher.VersionType.MINECRAFT).ascending(false)
-            .atVersion("1.14.4", true)
+            .atVersion("1.14", true)
             .atVersion("1.17", false)
             .match(version);
 
@@ -123,22 +129,32 @@ public class ForgeSPIBootstrapper implements IModLocator{
 
                 System.out.println("Copying TreeFeller core files from "+sourceJar.getFileName());
                 try(FileSystem srcFs = FileSystems.newFileSystem(sourceJar, (ClassLoader)null); FileSystem destFs = FileSystems.newFileSystem(extractedJar, (ClassLoader)null)){
+                    String[] dirs = {
+                        "/com/thizthizzydizzy/treefeller/core",
+                        "/com/thizthizzydizzy/treefeller/lib",
+                        "/com/thizthizzydizzy/treefeller/platform/utility",
+                        "/com/thizthizzydizzy/treefeller/platform/forge/core",
+                        "/META-INF/jars"
+                    };
+                    for(String dir : dirs){
+                        Path root = srcFs.getPath(dir);
+                        if(!Files.exists(root))continue;
+                        Files.walk(root).forEach(sourcePath -> {
+                            try{
+                                if(dir.equals("/META-INF/jars") && !Files.isDirectory(sourcePath) && !sourcePath.getFileName().toString().startsWith("TreeFellerPlatformForgeBackendSrgFlattened"))return;
+                                Path relativePath = srcFs.getPath("/").relativize(sourcePath);
+                                Path destPath = destFs.getPath(relativePath.toString());
 
-                    Path root = srcFs.getPath("/com/thizthizzydizzy/treefeller/core");
-                    Files.walk(root).forEach(sourcePath -> {
-                        try{
-                            Path relativePath = srcFs.getPath("/").relativize(sourcePath);
-                            Path destPath = destFs.getPath(relativePath.toString());
-
-                            if(Files.isDirectory(sourcePath)){
-                                Files.createDirectories(destPath);
-                            }else{
-                                Files.copy(sourcePath, destPath, StandardCopyOption.REPLACE_EXISTING);
+                                if(Files.isDirectory(sourcePath)){
+                                    Files.createDirectories(destPath);
+                                }else{
+                                    Files.copy(sourcePath, destPath, StandardCopyOption.REPLACE_EXISTING);
+                                }
+                            }catch(IOException e){
+                                throw new RuntimeException("Failed to copy class: "+sourcePath, e);
                             }
-                        }catch(IOException e){
-                            throw new RuntimeException("Failed to copy class: "+sourcePath, e);
-                        }
-                    });
+                        });
+                    }
                 }
             }
 

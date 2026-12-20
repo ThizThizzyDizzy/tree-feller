@@ -179,13 +179,14 @@ public final class SeparateTrunksTests{
         TestArena.onServer(ctx,() -> {
             arena.world.removeMobs(arena.minX,arena.minZ,arena.minX+arena.size-1,arena.minZ+arena.size-1);
             // Separate bays keep other test fixtures out of the action view.
+            String wall=arena.world.supports("white_concrete")?"white_concrete":"white_wool";
             for(Fixture f:fixtures){
                 int left=f.x-8,front=f.z-32;
                 for(int y=100;y<124;y++){
                     for(int x=left;x<left+32;x++)for(int z:new int[]{front,front+55})
-                        arena.world.setBlock(x,y,z,"white_concrete",null,-1);
+                        arena.world.setBlock(x,y,z,wall,null,-1);
                     for(int z=front;z<front+56;z++)for(int x:new int[]{left,left+31})
-                        arena.world.setBlock(x,y,z,"white_concrete",null,-1);
+                        arena.world.setBlock(x,y,z,wall,null,-1);
                 }
             }
             for(Fixture f:fixtures)for(Map.Entry<Long,Block> e:f.blocks.entrySet()){

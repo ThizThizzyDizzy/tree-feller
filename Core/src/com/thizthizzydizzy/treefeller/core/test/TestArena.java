@@ -44,18 +44,30 @@ public final class TestArena{
             if(!world.supports("grass_block")||!world.supports("air"))
                 throw new IllegalArgumentException("Platform lacks arena materials");
             platform.preparePlayer(player, false);
-            for(int x = minX>>4; x<=(minX+size-1)>>4; x++)
-                for(int z = minZ>>4; z<=(minZ+size-1)>>4; z++)world.loadChunk(x, z);
-            world.removeMobs(minX-16,minZ-16,minX+size+16,minZ+size+16);
             world.daylight();
-            for(int x = minX; x<minX+size; x++)for(int z = minZ; z<minZ+size; z++){
-                for(int y = floorY+1; y<world.maxHeight(); y++)world.setBlock(x, y, z, "air", null, -1);
-                world.setBlock(x, floorY, z, "grass_block", null, -1);
-            }
-            return new TestArena(ctx, world, minX, minZ, size, floorY);
+            TestArena created = new TestArena(ctx, world, minX, minZ, size, floorY);
+            created.clearStrip(minX);
+            return created;
         });
+        // Large arenas can exceed the server watchdog when generated in a single tick.
+        for(int x = minX+arena.stripWidth(); x<minX+size; x+=arena.stripWidth()){
+            int start = x;
+            onServer(ctx, () -> {arena.clearStrip(start); return null;});
+        }
         ctx.teleportPlayer(player, minX+size/2+0.5, floorY+1, minZ+size/2+0.5, 0.0, 0.0);
         return arena;
+    }
+    private int stripWidth(){return size<=64?size:16;}
+    private void clearStrip(int start){
+        int end = Math.min(start+stripWidth(), minX+size);
+        for(int x = start>>4; x<=(end-1)>>4; x++)
+            for(int z = minZ>>4; z<=(minZ+size-1)>>4; z++)world.loadChunk(x, z);
+        int ceiling = world.maxHeight();
+        for(int x = start; x<end; x++)for(int z = minZ; z<minZ+size; z++){
+            for(int y = floorY+1; y<ceiling; y++)world.setBlock(x, y, z, "air", null, -1);
+            world.setBlock(x, floorY, z, "grass_block", null, -1);
+        }
+        if(end==minX+size)world.removeMobs(minX-16,minZ-16,end+16,minZ+size+16);
     }
     /** Query on the server thread; callers can select only trees present in their target version. */
     public boolean supports(TestTrees.Kind kind){
@@ -107,13 +119,21 @@ public final class TestArena{
         return fingerprint;
     }
     public void assertLogsRemoved(TestTrees.Tree tree, int x, int z){
-        onServer(ctx, () -> {
+        Long remaining = remainingLog(tree, x, z);
+        if(remaining==null)return;
+        // Client prediction may acknowledge the cut before the server starts processing it.
+        ctx.waitTicks(2);
+        remaining = remainingLog(tree, x, z);
+        if(remaining!=null)throw new AssertionError("Unfelled trunk/branch at relative "+BlockPos.getX(remaining)+","+BlockPos.getY(remaining)+","+BlockPos.getZ(remaining));
+    }
+    private Long remainingLog(TestTrees.Tree tree, int x, int z){
+        return onServer(ctx, () -> {
             for(Map.Entry<Long, TestTrees.Block> entry : tree.blocks.entrySet()){
                 TestTrees.Block block = entry.getValue();
                 if(block.axis==null)continue;
                 long pos = entry.getKey();
                 if(world.isMaterial(x+BlockPos.getX(pos), floorY+1+BlockPos.getY(pos), z+BlockPos.getZ(pos), block.material))
-                    throw new AssertionError("Unfelled trunk/branch at relative "+BlockPos.getX(pos)+","+BlockPos.getY(pos)+","+BlockPos.getZ(pos));
+                    return pos;
             }
             return null;
         });

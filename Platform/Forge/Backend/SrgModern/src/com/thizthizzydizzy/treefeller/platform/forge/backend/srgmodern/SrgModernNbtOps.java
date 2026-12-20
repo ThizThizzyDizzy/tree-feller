@@ -1,0 +1,32 @@
+package com.thizthizzydizzy.treefeller.platform.forge.backend.srgmodern;
+import com.thizthizzydizzy.treefeller.core.control.Screen;
+import com.thizthizzydizzy.treefeller.core.nbt.NbtAccess;
+import com.thizthizzydizzy.treefeller.core.test.TestItem;
+import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+public interface SrgModernNbtOps extends NbtAccess{
+    boolean usesComponents();
+    boolean supportsExtendedReach();
+    String itemDataKey();
+    CompoundTag parseSnbt(String snbt);
+    CompoundTag fromBytes(byte[] bytes);
+    byte[] writeItem(MinecraftServer server, ItemStack stack);
+    ItemStack readItem(MinecraftServer server, byte[] bytes);
+    ItemStack withDisplay(MinecraftServer server, ItemStack stack, Screen.Entry entry);
+    byte[] writeBlockEntity(ServerLevel level, BlockEntity entity);
+    void readBlockEntity(ServerLevel level, BlockState state, BlockEntity entity, byte[] bytes);
+    int enchantmentLevel(MinecraftServer server, ItemStack stack, String name);
+    ItemStack copyForDrops(MinecraftServer server, ItemStack stack, boolean fortune, boolean silkTouch);
+    boolean isUnbreakable(MinecraftServer server, ItemStack stack);
+    String customName(MinecraftServer server, ItemStack stack);
+    List<String> lore(MinecraftServer server, ItemStack stack);
+    boolean hiddenFlag(MinecraftServer server, ItemStack stack, int mask);
+    Integer customModelData(MinecraftServer server, ItemStack stack);
+    ItemStack setCustomModelData(MinecraftServer server, ItemStack stack, Integer value);
+    ItemStack equipTestItem(MinecraftServer server, TestItem fixture, ItemStack base);
+}

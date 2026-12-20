@@ -14,7 +14,6 @@ import net.minecraft.class_5894;
 import org.joml.Vector3f;
 public class IntermediaryPlayerOpsV1_20_5 extends IntermediaryPlayerOpsV1_20_2{
     private static final Field BLOCK_STATE_FIELD = declaredField(class_2388.class, "field_11182");
-    private static final Field ITEM_STACK_FIELD = declaredField(class_2392.class, "field_11190");
     @Override public void observePacket(Object value, PacketSink sink){
         if(value instanceof class_5894){
             sink.message(new MessageObservation(true, ((class_5894)value).comp_2279().getString()));
@@ -29,8 +28,8 @@ public class IntermediaryPlayerOpsV1_20_5 extends IntermediaryPlayerOpsV1_20_2{
             class_2390 dust = (class_2390)effect;
             Vector3f color = dust.method_59843();
             r = color.x(); g = color.y(); b = color.z(); size = dust.method_59846();
-        }else if(effect instanceof class_2392 && ITEM_STACK_FIELD!=null){
-            class_1799 stack = (class_1799)getField(ITEM_STACK_FIELD, effect);
+        }else if(effect instanceof class_2392 && ITEM_PARTICLE_STACK!=null){
+            class_1799 stack = (class_1799)getField(ITEM_PARTICLE_STACK, effect);
             if(stack!=null)desc += " "+IntermediaryVersions.registries.itemId(stack.method_7909());
         }else if(effect instanceof class_2388 && BLOCK_STATE_FIELD!=null){
             class_2680 state = (class_2680)getField(BLOCK_STATE_FIELD, effect);
