@@ -106,6 +106,8 @@ public final class ControlTests{
     private void configuration(TestContext c,ITestPlatform h){
         Path path=TreeFellerCore.connector.configurationPath();byte[] original;
         try{original=Files.exists(path)?Files.readAllBytes(path):null;}catch(IOException ex){throw new IllegalStateException(ex);}
+        boolean bukkit=h.supports(TestFeature.BUKKIT_INTEGRATION);
+        String platformMenu=bukkit?"Bukkit":"Compatibility";
         try{
             command(c,h,"config","config | open main menu");
             waitForSlots(c,h,54);
@@ -120,11 +122,30 @@ public final class ControlTests{
                 assertSlot(slots,15,"Trees","sapling");
                 assertSlot(slots,20,"Messages","paper");
                 assertSlot(slots,22,"Debug","comparator");
-                assertSlot(slots,24,"Bukkit","anvil");
+                assertSlot(slots,24,platformMenu,"anvil");
                 assertSlot(slots,40,"Save Configuration","concrete","wool");
+                equal(new HashSet<>(Arrays.asList("WARNING","Global","Tools","Trees","Messages","Debug",platformMenu,"Save Configuration")),
+                    slots.stream().map(s -> s.title).collect(Collectors.toSet()),"Main menu entries for this platform");
+                if(!bukkit)equal(Collections.singletonList("0 compatibilities"),slots.get(24).lore,"Compatibility count");
                 long distinctMaterials=slots.stream().map(s -> s.material).filter(m -> !m.isEmpty()).distinct().count();
                 if(distinctMaterials<6)throw new AssertionError("Expected distinct category icons, got "+distinctMaterials+": "+slots.stream().map(s -> s.material).distinct().collect(Collectors.toList()));
             });
+            click(c,h,platformMenu);
+            if(bukkit){
+                check(c,() -> {
+                    List<String> entries=h.controlEntries(PLAYER);
+                    equal(true,entries.contains("Send Block Break Events"),"Bukkit block break setting");
+                    equal(true,entries.contains("Compatibility"),"Bukkit compatibility settings");
+                });
+                click(c,h,"Compatibility");
+                check(c,() -> equal(true,h.controlEntries(PLAYER).contains("Worldguard"),"Bukkit integration option"));
+                click(c,h,"Back");
+            }else{
+                check(c,() -> equal(Collections.singletonList("Back"),
+                    h.controlSlots(PLAYER).stream().filter(s -> !s.material.isEmpty()).map(s -> s.title).collect(Collectors.toList()),
+                    "Compatibility menu contains only navigation"));
+            }
+            click(c,h,"Back");
             click(c,h,"Global");
             c.waitTicks(10);
             check(c,() -> {
@@ -174,7 +195,13 @@ public final class ControlTests{
             click(c,h,"Back");
             click(c,h,"Debug");
             c.waitTicks(6);
-            check(c,() -> assertReadable(h.controlSlots(PLAYER),"Debug menu"));
+            check(c,() -> {
+                List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+                assertReadable(slots,"Debug menu");
+                ITestPlatform.ControlSlot overlay=slots.stream().filter(s -> s.title.equals("Block Changes")).findFirst()
+                    .orElseThrow(() -> new AssertionError("Missing Block Changes setting"));
+                equal(true,String.join(" ",overlay.lore).contains("using client-only block changes"),"Overlay tooltip describes client block changes");
+            });
             click(c,h,"Text Level");
             c.waitTicks(8);
             check(c,() -> assertReadable(h.controlSlots(PLAYER),"Enum editor"));
@@ -214,6 +241,9 @@ public final class ControlTests{
                 assertReadable(slots,"Tools menu after add");
                 assertSlot(slots,toolsBefore,"Tool #"+toolsBefore,"diamond_axe");
             });
+            click(c,h,"Tool #"+toolsBefore);
+            check(c,() -> equal(bukkit,h.controlEntries(PLAYER).contains("Bukkit"),"Bukkit options in tool editor"));
+            click(c,h,"Back");
             click(c,h,"Back");
             click(c,h,"Messages");
             click(c,h,"Toggle On");
@@ -249,6 +279,9 @@ public final class ControlTests{
                 assertReadable(slots,"Trees menu after add");
                 assertSlot(slots,treesBefore,"Tree #"+treesBefore,"log");
             });
+            click(c,h,"Tree #"+treesBefore);
+            check(c,() -> equal(bukkit,h.controlEntries(PLAYER).contains("Bukkit"),"Bukkit options in tree editor"));
+            click(c,h,"Back");
             click(c,h,"Back");click(c,h,"Global");click(c,h,"Trigger");click(c,h,"Cooldown");
             clickSlot(c,h,0,"Cooldown display | pending stale edit");
             check(c,() -> {try{ConfigWriter.write(path,TreeFellerCore.config);}catch(IOException ex){throw new IllegalStateException(ex);}});

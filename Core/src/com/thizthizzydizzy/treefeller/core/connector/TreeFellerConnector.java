@@ -10,6 +10,7 @@ import java.util.function.Function;
 public interface TreeFellerConnector{
     /** Supply native resource keys and platform aliases before configuration is parsed. */
     default void registerIdentifiers(){}
+    default boolean supportsBukkitConfiguration(){return false;}
     /** Location of the active configuration; serialization belongs to Core. */
     public Path configurationPath();
     public void log(String text);

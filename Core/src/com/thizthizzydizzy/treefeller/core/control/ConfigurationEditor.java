@@ -4,6 +4,7 @@ import com.thizthizzydizzy.treefeller.core.config.ConfigComment;
 import com.thizthizzydizzy.treefeller.core.config.ConfigReader;
 import com.thizthizzydizzy.treefeller.core.config.ConfigWriter;
 import com.thizthizzydizzy.treefeller.core.config.ISpecialConfigObject;
+import com.thizthizzydizzy.treefeller.core.config.structure.BukkitConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.ToolConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeFellerConfiguration;
@@ -88,9 +89,14 @@ public final class ConfigurationEditor{
         setSlot(entries, new Screen.Entry(22, "comparator", 1, "§fDebug",
             Arrays.asList("§7Debug logging, world overlay,", "§7and step-through settings"),
             () -> browse(Collections.singletonList("debug"), 0)));
-        setSlot(entries, new Screen.Entry(24, "anvil", 1, "§fBukkit",
-            Arrays.asList("§7Bukkit event and plugin", "§7compatibility settings"),
-            () -> browse(Collections.singletonList("bukkit"), 0)));
+        if(TreeFellerCore.connector.supportsBukkitConfiguration()){
+            setSlot(entries, new Screen.Entry(24, "anvil", 1, "§fBukkit",
+                Arrays.asList("§7Bukkit event and plugin", "§7compatibility settings"),
+                () -> browse(Collections.singletonList("bukkit"), 0)));
+        }else{
+            setSlot(entries, new Screen.Entry(24, "anvil", 1, "§fCompatibility",
+                Collections.singletonList("§70 compatibilities"), this::showEmptyCompatibility));
+        }
         setSlot(entries, new Screen.Entry(size-14, "green_concrete", 1, "§aSave Configuration",
             Arrays.asList("§7Click to save changes.", "§7This will overwrite config.conf!"),
             click -> {
@@ -100,6 +106,11 @@ public final class ConfigurationEditor{
                 }
             }));
         present(new Screen("TreeFeller Configuration", size, entries));
+    }
+    private void showEmptyCompatibility(){
+        Screen.Entry back = new Screen.Entry(53, "barrier", 1, "§fBack",
+            Collections.singletonList("§7Return to previous menu"), this::showMain);
+        present(new Screen("Compatibility Configuration", 54, Collections.singletonList(back)));
     }
     private void browse(List<Object> path, int page){
         if(!TreeFellerControls.permitted(source, "config"))return;
@@ -679,7 +690,9 @@ public final class ConfigurationEditor{
     private static List<Field> instanceFields(Class<?> type){
         List<Field> result = new ArrayList<>();
         for(Field field : type.getFields()){
-            if(!Modifier.isStatic(field.getModifiers()))result.add(field);
+            if(Modifier.isStatic(field.getModifiers()))continue;
+            if(field.getType()==BukkitConfiguration.class&&!TreeFellerCore.connector.supportsBukkitConfiguration())continue;
+            result.add(field);
         }
         return result;
     }
