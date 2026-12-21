@@ -1,5 +1,11 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.core.connector;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.BukkitNbtConnector;
+import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_7_r4.BukkitNbtConnectorV1_7_R4;
+import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_8_r3.BukkitNbtConnectorV1_8_R3;
+import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_9_r2.BukkitNbtConnectorV1_9_R2;
+import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_10_r1.BukkitNbtConnectorV1_10_R1;
+import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_12_r1.BukkitNbtConnectorV1_12_R1;
+import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_11_r1.BukkitNbtConnectorV1_11_R1;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_13.BukkitNbtConnectorV1_13;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_13_2.BukkitNbtConnectorV1_13_2;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_16_1.BukkitNbtConnectorV1_16_1;
@@ -77,6 +83,18 @@ final class BukkitNbtConnectors {
                 return new BukkitNbtConnectorV1_21_R6();
             case "1_21_R7":
                 return new BukkitNbtConnectorV1_21_R7();
+            case "1_7_R4":
+                return new BukkitNbtConnectorV1_7_R4();
+            case "1_8_R3":
+                return new BukkitNbtConnectorV1_8_R3();
+            case "1_9_R2":
+                return new BukkitNbtConnectorV1_9_R2();
+            case "1_10_R1":
+                return new BukkitNbtConnectorV1_10_R1();
+            case "1_12_R1":
+                return new BukkitNbtConnectorV1_12_R1();
+            case "1_11_R1":
+                return new BukkitNbtConnectorV1_11_R1();
             case "1_8":
                 return new BukkitNbtConnectorV1_8();
             case "26_R2":

@@ -1,5 +1,4 @@
 package com.thizthizzydizzy.treefeller.platform.fabric.version.v1_7_10;
-import com.thizthizzydizzy.treefeller.core.control.Screen;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IItemDefinition;
 import com.thizthizzydizzy.treefeller.core.connector.item.IItemConnector;
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
@@ -16,6 +15,7 @@ import com.thizthizzydizzy.treefeller.platform.fabric.core.FabricPermissions;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -103,7 +103,11 @@ final class FabricTestPlatformV1_7_10 implements ITestPlatform{
         return entries;
     }
     @Override public List<ControlSlot> controlSlots(String name){return backend.controls.slots(player(name));}
-    @Override public void clickControl(String name, int slot){backend.controls.click(player(name), slot, Screen.Click.LEFT);}
+    @Override public OptionalInt controlWindowId(String name){return OptionalInt.of(player(name).field_3972.field_4088);}
+    @Override public void clickControl(String name, int slot){
+        class_798 player = player(name);
+        player.field_3972.method_3252(slot, 0, 0, player);
+    }
     @Override public void submitControlText(String name, String text){backend.controls.submit(player(name), text);}
     @Override public void closeControl(String name){player(name).method_3208();}
     @Override public ITestWorld world(String name){return new TestWorld((class_795)player(name).field_3248);}

@@ -6,6 +6,8 @@ import com.thizthizzydizzy.treefeller.core.config.structure.TreeFellerConfigurat
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
 import com.thizthizzydizzy.treefeller.core.control.*;
 import com.thizthizzydizzy.treefeller.core.debug.DebugLevel;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.core.player.PlayerSettings;
 import com.thizthizzydizzy.treefeller.core.test.*;
 import java.io.IOException;
@@ -90,6 +92,32 @@ public final class ControlTests{
         OptionTestSuite editor=new OptionTestSuite("controls.config").lifecycle(this::setup,this::finish,(c,h) -> {check(c,() -> h.closeControl(PLAYER));cleanup(c,h);});
         editor.add("edit-save-reload",BASE,(c,h) -> configuration(c,h));
         editor.register(hooks);
+        new OptionTestSuite("controls.config.decoration-icons")
+                .lifecycle((c,h) -> {}, (c,h) -> {}, (c,h) -> check(c,() -> h.closeControl(PLAYER)))
+                .add("first-item",() -> {
+                    String snow=Identifiers.nativeValue(IdentifierType.BLOCK,"snow_layer")!=null?"snow_layer":"snow";
+                    return BASE+"global.detection.decorations=[\n"
+                            +"{blocks=["+snow+"],direction=UP},\n"
+                            +"{blocks=[vine],direction=SIDE_AND_DOWN,column=true},\n"
+                            +"{blocks=[cocoa],direction=SIDE},\n"
+                            +"{blocks=[cocoa,{material=glowstone,persistent=false},glass],direction=SIDE}\n]";
+                },ControlTests::decorationIcons)
+                .register(hooks);
+    }
+    private static void decorationIcons(TestContext c,ITestPlatform h){
+        command(c,h,"config","config | open main menu");
+        waitForSlots(c,h,54);
+        click(c,h,"Global");
+        click(c,h,"Detection");
+        click(c,h,"Decorations","decorations | expect snow, vine, paper, glowstone");
+        check(c,() -> {
+            List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+            assertSlot(slots,0,"Decoration #0","snow");
+            assertSlot(slots,1,"Decoration #1","vine");
+            assertSlot(slots,2,"Decoration #2","paper");
+            assertSlot(slots,3,"Decoration #3","glowstone");
+        });
+        c.waitTicks(30);
     }
     private static Map<String,Boolean> permissions(boolean enabled){Map<String,Boolean> values=new HashMap<>();for(String key:new String[]{"toggle","reload","debug","config"})values.put("treefeller."+key,enabled);values.put("treefeller.help",true);return values;}
     private void setup(TestContext c,ITestPlatform h){
@@ -127,10 +155,22 @@ public final class ControlTests{
                 long distinctMaterials=slots.stream().map(s -> s.material).filter(m -> !m.isEmpty()).distinct().count();
                 if(distinctMaterials<6)throw new AssertionError("Expected distinct category icons, got "+distinctMaterials+": "+slots.stream().map(s -> s.material).distinct().collect(Collectors.toList()));
             });
+            OptionalInt mainWindow = TestArena.onServer(c,() -> h.controlWindowId(PLAYER));
+            if(mainWindow.isPresent()&&mainWindow.getAsInt()<=0)throw new AssertionError("Main menu must have a nonzero window ID");
+            clickSlot(c,h,0,"config | warning pane stays in its slot");
+            check(c,() -> {
+                equal(mainWindow,h.controlWindowId(PLAYER),"Warning click keeps the main window open");
+                assertSlot(h.controlSlots(PLAYER),0,"WARNING","glass_pane");
+                assertSlot(h.controlSlots(PLAYER),13,"Tools","iron_axe");
+            });
             click(c,h,"Global");
             c.waitTicks(10);
             check(c,() -> {
                 List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+                if(mainWindow.isPresent()){
+                    int windowId = h.controlWindowId(PLAYER).getAsInt();
+                    if(windowId<=0||windowId==mainWindow.getAsInt())throw new AssertionError("Global menu must have its own window ID");
+                }
                 assertReadable(slots,"Global menu");
                 assertSlot(slots,0,"Trigger","lever");
                 assertSlot(slots,1,"Detection","compass");
@@ -333,7 +373,10 @@ public final class ControlTests{
         }
     }
     private static void click(TestContext c,ITestPlatform h,String title){
-        label(c,h,"config | "+title);
+        click(c,h,title,"config | "+title);
+    }
+    private static void click(TestContext c,ITestPlatform h,String title,String description){
+        label(c,h,description);
         TestArena.onServer(c,() -> {List<String> entries=h.controlEntries(PLAYER);int slot=entries.indexOf(title);if(slot<0)throw new AssertionError("Missing UI entry "+title+": "+entries);h.clickControl(PLAYER,slot);return null;});c.waitTicks(3);
     }
     private static void clickSlot(TestContext c,ITestPlatform h,int slot,String description){
