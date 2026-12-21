@@ -68,7 +68,7 @@ public class CriteriaConfiguration{
     public Range height_ratio;
     
     @ConfigComment("This range constrains the ratio of vertical logs to horizontal logs in a tree. (This includes all pillar-type blocks, i.e. axis=x/y/z)")
-    @ConfigGlobalDefaultValue("0.5+")
+    @ConfigGlobalDefaultValue("0.35+")
     @LegacyBukkitOption(value = "min-vertical-log-ratio",
             scopes = {LegacyBukkitOption.Scope.GLOBAL, LegacyBukkitOption.Scope.TOOL, LegacyBukkitOption.Scope.TREE},
             suffix = ".min")
