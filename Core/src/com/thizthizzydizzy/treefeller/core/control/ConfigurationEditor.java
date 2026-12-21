@@ -1050,7 +1050,7 @@ public final class ConfigurationEditor{
         if(value instanceof SingleMessageConfiguration){
             SingleMessageConfiguration msg = (SingleMessageConfiguration)value;
             if(msg.chat!=null)return "§7Chat: \""+shorten(msg.chat, 30)+"\"";
-            if(msg.actionbar!=null)return "§7Bar: \""+shorten(msg.actionbar, 31)+"\"";
+            if(msg.actionbar!=null)return "§7Actionbar: \""+shorten(msg.actionbar, 31)+"\"";
             return "§8Not set";
         }
         if(value instanceof ISpecialConfigObject||value instanceof IBlockDefinition||value instanceof IItemDefinition){
