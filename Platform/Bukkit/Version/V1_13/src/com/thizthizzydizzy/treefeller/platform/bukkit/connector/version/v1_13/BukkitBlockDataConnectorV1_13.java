@@ -5,6 +5,7 @@ import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.core.connector.world.BlockAxis;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.BukkitBlockDataConnector;
 import java.util.Collection;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -29,7 +30,7 @@ public class BukkitBlockDataConnectorV1_13 implements BukkitBlockDataConnector{
             extra=((com.thizthizzydizzy.treefeller.platform.bukkit.core.connector.BukkitItemConnector)new com.thizthizzydizzy.treefeller.platform.bukkit.core.connector.BukkitItemConnector(new ItemStack(material)).convert(e.item)).getStack();
         }else if(data==BlockData.class){
             if(e.block==null)throw new IllegalArgumentException("Particle block is required");
-            extra=org.bukkit.Bukkit.createBlockData(e.block.toLowerCase(java.util.Locale.ROOT));
+            extra=Bukkit.createBlockData(e.block.toLowerCase(java.util.Locale.ROOT));
         }else if(data!=Void.class)throw new IllegalArgumentException("Unsupported particle data: "+particle);
         final org.bukkit.Particle selected=particle;
         final Object payload=extra;
@@ -73,9 +74,14 @@ public class BukkitBlockDataConnectorV1_13 implements BukkitBlockDataConnector{
     }
     @Override
     public void setTestBlock(Block block, String name, BlockAxis axis, int leafDistance){
-        Material material = Material.matchMaterial(name);
-        if(material==null)throw new IllegalArgumentException("Unavailable material: "+name);
-        BlockData data = material.createBlockData();
+        BlockData data;
+        if(name.indexOf('[')>=0){
+            data=Bukkit.createBlockData(name);
+        }else{
+            Material material = Material.matchMaterial(name);
+            if(material==null)throw new IllegalArgumentException("Unavailable material: "+name);
+            data=material.createBlockData();
+        }
         if(axis!=null&&data instanceof Orientable)((Orientable)data).setAxis(org.bukkit.Axis.valueOf(axis.name()));
         if(data instanceof Leaves){
             ((Leaves)data).setPersistent(false);
