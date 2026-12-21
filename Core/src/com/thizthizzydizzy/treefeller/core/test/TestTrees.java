@@ -129,6 +129,28 @@ public final class TestTrees{
         }
         return b.finish();
     }
+    /** The log layout from seed 3867638866946437551 at -70, 63, 257 on Minecraft 1.9.4. */
+    public static Tree largeOak(){
+        Builder b = new Builder(Kind.OAK);
+        // Place full foliage clusters around the trunk top and branch tips.
+        for(int[] tip : new int[][]{{0,9,0},{-2,8,0},{-1,6,-3},{4,6,-2},{2,7,1},{0,8,3},{0,5,4}}){
+            for(int dy=0;dy<4;dy++)
+                b.disk(tip[0],tip[1]+dy,tip[2],dy==0||dy==3?2:3);
+        }
+        for(int y=0;y<10;y++)b.log(0,y,0,BlockAxis.Y);
+        for(int[] log : new int[][]{
+            {1,4,1}, {1,5,0}, {2,5,-1}, {3,6,-1},
+            {4,6,-2}, {1,7,1}, {2,7,1}, {-2,8,0},
+            {-1,8,0}
+        })b.log(log[0],log[1],log[2],BlockAxis.X);
+        for(int[] log : new int[][]{
+            {0,4,1}, {0,4,2}, {1,4,2}, {-1,5,-2},
+            {0,5,-1}, {0,5,1}, {0,5,2}, {0,5,3},
+            {0,5,4}, {-1,6,-3}, {0,6,1}, {0,6,2},
+            {0,7,1}, {0,7,2}, {0,7,3}, {0,8,3}
+        })b.log(log[0],log[1],log[2],BlockAxis.Z);
+        return b.finish();
+    }
     /** Intact spruce crowns sharing a connected trunk base; each column is {x, z, height}. */
     public static Tree spruceCluster(int[]... columns){
         Builder b=new Builder(Kind.SPRUCE);

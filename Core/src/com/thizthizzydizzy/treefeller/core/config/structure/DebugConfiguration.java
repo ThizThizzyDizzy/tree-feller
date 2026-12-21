@@ -14,7 +14,7 @@ public class DebugConfiguration {
     @ConfigComment("Show the debug world overlay using client-only block changes")
     public boolean block_changes = false;
     @ConfigComment("OFF, USER (plain outcomes), SUMMARY (phase totals), DETAIL (decisions/blocks), TRACE (every scan candidate)")
-    public DebugLevel text_level = DebugLevel.DETAIL;
+    public DebugLevel text_level = DebugLevel.USER;
     public DebugLevel overlay_level = DebugLevel.DETAIL;
     @ConfigComment("Per-phase text/overlay overrides; null inherits the channel level")
     public DebugPhasesConfiguration phases = new DebugPhasesConfiguration();
@@ -33,12 +33,13 @@ public class DebugConfiguration {
     public int step_limit = 20000;
     @ConfigComment("List loaded configuration values during startup")
     @LegacyBukkitOption(value = "startup-logs", scopes = {LegacyBukkitOption.Scope.GLOBAL})
-    public boolean startup_logs = true;
+    public boolean startup_logs = false;
     public DebugLevel level(DebugPhase phase, boolean overlay){
         DebugPhaseConfiguration override = phases==null?null:phases.get(phase);
         DebugLevel value = override==null?null:overlay?override.overlay:override.text;
         if(value!=null)return value;
         DebugLevel inherited=overlay?overlay_level:text_level;
-        return inherited==null?DebugLevel.DETAIL:inherited;
+        if(inherited!=null)return inherited;
+        return overlay?DebugLevel.DETAIL:DebugLevel.USER;
     }
 }

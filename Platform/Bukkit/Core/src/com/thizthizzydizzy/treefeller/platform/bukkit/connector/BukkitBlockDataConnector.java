@@ -15,6 +15,9 @@ public interface BukkitBlockDataConnector{
     default boolean matchesMaterial(Block block,Material material,String key){
         return block.getType()==material;
     }
+    default void removeBlock(Block block){
+        block.setType(Material.AIR,true);
+    }
     default void setMaterial(Block block,Material material,String key){
         if(block.getType()!=material)block.setType(material,false);
     }

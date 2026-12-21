@@ -75,6 +75,24 @@ public class DefaultConfigBuilder{
         // Pre-flattening registries call thin snow snow_layer.
         IBlockDefinition snowLayer=blocks.get("snow_layer");
         if(snowLayer==null)snowLayer=blocks.get("snow");
+        ArrayList<IBlockDefinition> overrideable=new ArrayList<>();
+        for(String name : new String[]{
+            "air", "cave_air", "void_air", "water", "flowing_water", "bubble_column", "lava", "flowing_lava",
+            "fire", "soul_fire", "short_grass", "tall_grass", "short_dry_grass", "tall_dry_grass",
+            "fern", "large_fern", "dead_bush", "bush", "red_shrub", "leaf_litter", "seagrass", "tall_seagrass",
+            "vine", "glow_lichen", "sculk_vein", "resin_clump", "hanging_roots", "crimson_roots", "warped_roots",
+            "nether_sprouts", "tallgrass", "deadbush"
+        }){
+            IBlockDefinition block=blocks.get(name);
+            if(block!=null)overrideable.add(block);
+        }
+        // Between flattening and the short_grass rename, grass and grass_block were distinct.
+        if(!blocks.containsKey("short_grass")&&!blocks.containsKey("tallgrass")&&blocks.containsKey("grass_block")){
+            IBlockDefinition shortGrass=blocks.get("grass");
+            if(shortGrass!=null)overrideable.add(shortGrass);
+        }
+        if(snowLayer!=null)overrideable.add(snowLayer);
+        config.global.result.overrideable_blocks=overrideable.toArray(new IBlockDefinition[0]);
         config.global.detection.decorations = new DecorationConfiguration[]{
             new DecorationConfiguration(SimpleDirection.UP, false, snowLayer),
             new DecorationConfiguration(SimpleDirection.SIDE_AND_DOWN, true, blocks.get("vine")),

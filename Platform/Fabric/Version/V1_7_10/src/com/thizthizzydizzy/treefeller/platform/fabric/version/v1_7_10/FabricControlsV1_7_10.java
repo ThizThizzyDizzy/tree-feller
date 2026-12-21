@@ -70,7 +70,11 @@ final class FabricControlsV1_7_10{
                 for(Screen.Entry entry : screen.entries)inv.method_2383(entry.slot, icon(entry));
                 inventories.put(player.method_6099(), inv);
                 player.method_3160(inv);
-                player.field_3972 = new ControlContainer(player.field_3999, inv, player, screen);
+                // Keep the window ID that vanilla just sent to the client.
+                ControlContainer menu = new ControlContainer(player.field_3999, inv, player, screen);
+                menu.field_4088 = player.field_3972.field_4088;
+                player.field_3972 = menu;
+                menu.method_3260(player);
             }
             @Override public void requestText(String title, String initialValue, Consumer<String> submit, Runnable cancel){
                 if(!(sender instanceof class_798))return;
@@ -136,11 +140,6 @@ final class FabricControlsV1_7_10{
         return slots;
     }
     private static String plain(String text){return text.replaceAll("§[0-9A-FK-ORa-fk-or]", "");}
-    void click(class_798 player, int slot, Screen.Click click){
-        Screen screen = screens.get(player.method_6099());
-        Screen.Entry entry = screen==null ? null : screen.entryAt(slot);
-        if(entry!=null&&entry.onClick!=null)entry.onClick.accept(click);
-    }
     void submit(class_798 player, String text){
         Consumer<String> input = inputs.remove(player.method_6099());
         if(input!=null)input.accept(text);
@@ -156,14 +155,15 @@ final class FabricControlsV1_7_10{
             this.container = container;
         }
         @Override public class_1071 method_3252(int slotId, int button, int mode, class_988 player){
-            if(slotId>=0 && slotId<screen.size && (mode==0||mode==1) && (button==0||button==1)){
-                Screen.Click click = Screen.Click.of(button==1, mode==1);
-                backend.connector.schedule(1, () -> {
-                    if(screens.get(owner.method_6099())==screen && inventories.get(owner.method_6099())==container){
-                        click(owner, slotId, click);
-                    }
-                });
-            }
+            backend.connector.schedule(1, () -> {
+                if(owner.field_3972!=this||inventories.get(owner.method_6099())!=container)return;
+                if(slotId>=0 && slotId<screen.size && (mode==0||mode==1) && (button==0||button==1)){
+                    Screen.Entry entry = screen.entryAt(slotId);
+                    if(entry!=null&&entry.onClick!=null)entry.onClick.accept(Screen.Click.of(button==1, mode==1));
+                }
+                // Undo any inventory changes the client predicted for this click.
+                if(owner.field_3972==this)owner.method_2152(this);
+            });
             return null;
         }
         @Override public void method_3257(class_988 player){

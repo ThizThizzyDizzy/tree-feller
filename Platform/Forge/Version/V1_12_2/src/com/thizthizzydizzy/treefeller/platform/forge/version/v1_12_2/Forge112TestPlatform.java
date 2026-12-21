@@ -1,5 +1,4 @@
 package com.thizthizzydizzy.treefeller.platform.forge.version.v1_12_2;
-import com.thizthizzydizzy.treefeller.core.control.Screen;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IItemDefinition;
 import com.thizthizzydizzy.treefeller.core.connector.item.IItemConnector;
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
@@ -17,6 +16,7 @@ import com.thizthizzydizzy.treefeller.platform.forge.core.ForgePermissions;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -35,6 +35,7 @@ import net.minecraft.nbt.NBTTagString;
 import net.minecraft.world.GameRules;
 import net.minecraft.world.WorldServer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.inventory.ClickType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityFallingBlock;
 import net.minecraft.entity.item.EntityItem;
@@ -103,7 +104,11 @@ final class Forge112TestPlatform implements ITestPlatform{
         return entries;
     }
     @Override public List<ControlSlot> controlSlots(String name){return backend.controls.slots(player(name));}
-    @Override public void clickControl(String name, int slot){backend.controls.click(player(name), slot, Screen.Click.LEFT);}
+    @Override public OptionalInt controlWindowId(String name){return OptionalInt.of(player(name).field_71070_bA.field_75152_c);}
+    @Override public void clickControl(String name, int slot){
+        EntityPlayerMP player = player(name);
+        player.field_71070_bA.func_184996_a(slot, 0, ClickType.PICKUP, player);
+    }
     @Override public void submitControlText(String name, String text){backend.controls.submit(player(name), text);}
     @Override public void closeControl(String name){player(name).func_71053_j();}
     @Override public Runnable freezeRandomTicks(){
