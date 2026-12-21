@@ -21,7 +21,7 @@ public final class PersistentTests{
     private void add(String name,String filter,boolean persistent,boolean mixed,boolean allowed){
         Fixture f=new Fixture(fixtures.size()*10,persistent,mixed);
         fixtures.add(f);
-        String config="debug.chat = true\n"
+        String config="debug { chat = true, text_level = DETAIL }\n"
                 +"global.criteria.required_leaves = { min = 1 }\n"
                 +"global.detection.secondary_tree_verification = false\n"
                 +"global.result.leaves_drop_chance = 0\n";
