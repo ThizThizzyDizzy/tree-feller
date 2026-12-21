@@ -87,11 +87,24 @@ final class FabricControlsV1_14{
                 class_1277 previous = inventories.put(player.method_5667(), container);
                 IntermediaryVersions.player.openControlMenu(player, screen, container, previous,
                         (slot, click) -> queueClick(player, screen, container, slot, click),
-                        () -> {if(inventories.remove(player.method_5667(), container))screens.remove(player.method_5667());});
+                        () -> {
+                            UUID id = player.method_5667();
+                            if(!inventories.remove(id, container))return;
+                            screens.remove(id);
+                            if(screen.onClose!=null){
+                                backend.connector.schedule(1, () -> {
+                                    if(backend.server.method_3760().method_14602(id)==player
+                                            &&!IntermediaryVersions.player.isViewingInventory(player)&&!inputs.containsKey(id)){
+                                        screen.onClose.run();
+                                    }
+                                });
+                            }
+                        });
             }
             @Override public void requestText(String title, String initialValue, Consumer<String> submit, Runnable cancel){
                 class_3222 player = IntermediaryVersions.player.commandPlayer(source);
                 if(player==null)return;
+                forget(player.method_5667());
                 IntermediaryVersions.player.closeScreen(player);
                 inputs.put(player.method_5667(), text -> {
                     if(text.equalsIgnoreCase("cancel"))cancel.run();

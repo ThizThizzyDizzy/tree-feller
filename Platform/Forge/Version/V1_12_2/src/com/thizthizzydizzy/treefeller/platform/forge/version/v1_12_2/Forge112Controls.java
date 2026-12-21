@@ -78,6 +78,7 @@ final class Forge112Controls{
             @Override public void requestText(String title, String initialValue, Consumer<String> submit, Runnable cancel){
                 if(!(sender instanceof EntityPlayerMP))return;
                 EntityPlayerMP player = (EntityPlayerMP)sender;
+                forget(player.func_110124_au());
                 player.func_71053_j();
                 inputs.put(player.func_110124_au(), text -> {
                     if(text.equalsIgnoreCase("cancel"))cancel.run();
@@ -167,7 +168,17 @@ final class Forge112Controls{
         }
         @Override public void func_75134_a(EntityPlayer player){
             super.func_75134_a(player);
-            if(inventories.remove(owner.func_110124_au(), container))screens.remove(owner.func_110124_au());
+            UUID id = owner.func_110124_au();
+            if(!inventories.remove(id, container))return;
+            screens.remove(id);
+            if(screen.onClose!=null){
+                backend.connector.schedule(1, () -> {
+                    if(backend.server.func_184103_al().func_181057_v().contains(owner)
+                            &&owner.field_71070_bA==owner.field_71069_bz&&!inputs.containsKey(id)){
+                        screen.onClose.run();
+                    }
+                });
+            }
         }
     }
 }

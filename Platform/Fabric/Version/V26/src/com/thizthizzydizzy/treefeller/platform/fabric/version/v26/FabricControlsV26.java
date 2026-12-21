@@ -105,6 +105,7 @@ final class FabricControlsV26{
             @Override public void requestText(String title, String initialValue, Consumer<String> submit, Runnable cancel){
                 ServerPlayer player = source.getPlayer();
                 if(player==null)return;
+                forget(player.getUUID());
                 player.closeContainer();
                 inputs.put(player.getUUID(), text -> {
                     if(text.equalsIgnoreCase("cancel"))cancel.run();
@@ -197,7 +198,17 @@ final class FabricControlsV26{
         @Override public ItemStack quickMoveStack(Player player, int index){return ItemStack.EMPTY;}
         @Override public void removed(Player player){
             super.removed(player);
-            if(inventories.remove(owner.getUUID(), container))screens.remove(owner.getUUID());
+            UUID id = owner.getUUID();
+            if(!inventories.remove(id, container))return;
+            screens.remove(id);
+            if(screen.onClose!=null){
+                backend.connector.schedule(1, () -> {
+                    if(backend.server.getPlayerList().getPlayer(id)==owner
+                            &&owner.containerMenu==owner.inventoryMenu&&!inputs.containsKey(id)){
+                        screen.onClose.run();
+                    }
+                });
+            }
         }
     }
 }

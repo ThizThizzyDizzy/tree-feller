@@ -177,6 +177,7 @@ public class IntermediaryPlayerOpsV1_14 implements IntermediaryPlayerOps{
         }
     }
     @Override public void closeScreen(class_3222 player){player.method_7346();}
+    @Override public boolean isViewingInventory(class_3222 player){return player.field_7512!=player.field_7498;}
     @Override public Channel channel(class_3222 player){
         return (Channel)getField(CHANNEL_FIELD, player.field_13987.field_14127);
     }

@@ -168,7 +168,17 @@ public final class SpongeControls implements Command.Raw{
                 menu.setReadOnly(true);
                 inventories.put(player.uniqueId(), inventory);
                 menu.registerClose((cause, container) -> {
-                    if(inventories.remove(player.uniqueId(), inventory))screens.remove(player.uniqueId());
+                    UUID id = player.uniqueId();
+                    if(!inventories.remove(id, inventory))return;
+                    screens.remove(id);
+                    if(screen.onClose!=null){
+                        plugin.connector.schedule(1, () -> {
+                            if(Sponge.server().player(id).orElse(null)==player
+                                    &&!SpongeNativeInventory.isViewingInventory(player)&&!inputs.containsKey(id)){
+                                screen.onClose.run();
+                            }
+                        });
+                    }
                 });
                 menu.registerSlotClick((cause, container, slot, index, type) -> {
                     Screen.Click click = translateClick(type);
@@ -182,6 +192,7 @@ public final class SpongeControls implements Command.Raw{
             public void requestText(String title, String initialValue, Consumer<String> submit, Runnable cancel){
                 ServerPlayer player = source.first(ServerPlayer.class).orElse(null);
                 if(player==null)return;
+                forget(player.uniqueId());
                 SpongeNativeInventory.close(player);
                 inputs.put(player.uniqueId(), text -> {
                     if(text.equalsIgnoreCase("cancel"))cancel.run();
