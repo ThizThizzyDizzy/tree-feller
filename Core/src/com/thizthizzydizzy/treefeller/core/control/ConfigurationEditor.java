@@ -11,9 +11,13 @@ import com.thizthizzydizzy.treefeller.core.config.structure.general.DualList;
 import com.thizthizzydizzy.treefeller.core.config.structure.general.IntegerRange;
 import com.thizthizzydizzy.treefeller.core.config.structure.general.Range;
 import com.thizthizzydizzy.treefeller.core.config.structure.message.SingleMessageConfiguration;
+import com.thizthizzydizzy.treefeller.core.config.structure.section.detection.DecorationConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.section.result.EffectConfiguration;
+import com.thizthizzydizzy.treefeller.core.config.structure.special.BlockDefinition;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IBlockDefinition;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IItemDefinition;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.Config;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigFactory;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigList;
@@ -942,6 +946,9 @@ public final class ConfigurationEditor{
         if(elem instanceof ToolConfiguration){
             return itemDefinitionIcon(((ToolConfiguration)elem).item, "iron_axe");
         }
+        if(elem instanceof DecorationConfiguration){
+            return decorationIcon(((DecorationConfiguration)elem).blocks);
+        }
         if(elem instanceof EffectConfiguration){
             EffectConfiguration fx = (EffectConfiguration)elem;
             if(fx.type!=null){
@@ -960,6 +967,16 @@ public final class ConfigurationEditor{
         if(listName.equals("trees"))return "oak_log";
         if(listName.equals("tools"))return "iron_axe";
         if(listName.equals("effects"))return "potion";
+        return "paper";
+    }
+    private static String decorationIcon(IBlockDefinition[] blocks){
+        if(blocks!=null){
+            for(IBlockDefinition block : blocks){
+                if(!(block instanceof BlockDefinition))continue;
+                String id = Identifiers.resolve(IdentifierType.BLOCK, ((BlockDefinition)block).material);
+                if(!"minecraft:air".equals(id)&&Identifiers.nativeValue(IdentifierType.ITEM, id)!=null)return id;
+            }
+        }
         return "paper";
     }
     private static String firstBlockIcon(Object array, String fallback){
