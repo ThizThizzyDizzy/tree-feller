@@ -142,7 +142,13 @@ public class IntermediaryPlayerOpsV1_14 implements IntermediaryPlayerOps{
         catch(IllegalAccessException ex){throw new IllegalStateException(ex);}
         player.field_13987.method_14364(packet);
     }
-    @Override public void openControlMenu(class_3222 player, Screen screen, class_1277 container, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose){
+    protected static void closeReplacedControlMenu(class_3222 player, class_1277 previous){
+        // Keep the client in its current screen until the open packet replaces it.
+        if(previous!=null && player.field_7512 instanceof class_1707
+                && ((class_1707)player.field_7512).method_7629()==previous)player.method_14247();
+    }
+    @Override public void openControlMenu(class_3222 player, Screen screen, class_1277 container, class_1277 previous, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose){
+        closeReplacedControlMenu(player, previous);
         player.method_17355(new class_747((syncId, inv, p) -> new class_1707(menuType(screen.size), syncId, inv, container, screen.size/9){
             @Override public class_1799 method_7593(int slotId, int clickData, class_1713 actionType, class_1657 clickingPlayer){
                 controlClick(screen.size, slotId, clickData, actionType, onClick);

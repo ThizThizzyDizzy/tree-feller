@@ -8,6 +8,7 @@ import com.thizthizzydizzy.treefeller.core.connector.world.BlockAxis;
 import com.thizthizzydizzy.treefeller.core.connector.world.IWorldConnector;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.LongPredicate;
@@ -56,6 +57,8 @@ public interface ITestPlatform{
         List<SoundObservation> sounds();
         List<MarkerObservation> markers();
         List<ExplosionObservation> explosions();
+        /** Number of clientbound menu-close packets, where the platform observes them. */
+        default OptionalInt menuCloses(){return OptionalInt.empty();}
         @Override void close();
     }
     final class MessageObservation{
