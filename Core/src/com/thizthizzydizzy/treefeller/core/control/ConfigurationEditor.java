@@ -19,6 +19,7 @@ import com.thizthizzydizzy.treefeller.core.config.structure.special.IBlockDefini
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IItemDefinition;
 import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
 import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
+import com.thizthizzydizzy.treefeller.core.message.TreeFellerMessages;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.Config;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigFactory;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigList;
@@ -168,6 +169,7 @@ public final class ConfigurationEditor{
     }
     private void showObjectBrowser(List<Object> path, PathInfo info, int page){
         Object model = modelAt(path);
+        boolean messageOptions = "messages".equals(path.get(0));
         List<Field> fields = instanceFields(info.rawType);
         int totalPages = Math.max(1, (fields.size()+PAGE_SIZE-1)/PAGE_SIZE);
         int currentPage = Math.max(0, Math.min(page, totalPages-1));
@@ -184,7 +186,7 @@ public final class ConfigurationEditor{
             boolean glint = isBoolean(childInfo.rawType)&&Boolean.TRUE.equals(fieldVal);
             String displayName = "§f"+friendlyName(field.getName());
             List<String> lore = new ArrayList<>();
-            lore.add(valueSummary(fieldVal, childInfo));
+            lore.add(valueSummary(fieldVal, childInfo, messageOptions));
             addCommentLore(lore, field);
             entries.add(new Screen.Entry(i-start, icon, count, glint, displayName, lore, () -> browse(next, 0)));
         }
@@ -1045,12 +1047,12 @@ public final class ConfigurationEditor{
             lore.add("§8Shift-right click to remove");
             return lore;
         }
-        lore.add("§7"+countSetFields(elem)+" options set");
+        lore.add("§7"+countSetFields(elem, false)+" options set");
         lore.add("§8Left click to edit");
         lore.add("§8Shift-left / Shift-right to reorder");
         return lore;
     }
-    private static String valueSummary(Object value, PathInfo info){
+    private static String valueSummary(Object value, PathInfo info, boolean messageOptions){
         if(value==null)return "§8Inherited (not set)";
         if(value instanceof Boolean)return ((Boolean)value)?"§aTrue":"§cFalse";
         if(value instanceof Float||value instanceof Double)return "§7"+formatFloat(((Number)value).floatValue());
@@ -1097,14 +1099,15 @@ public final class ConfigurationEditor{
             return len==0?"§7Empty":"§7"+len+(len==1?" entry":" entries");
         }
         int total = instanceFields(info.rawType).size();
-        int set = countSetFields(value);
+        int set = countSetFields(value, messageOptions);
         return "§7"+set+" / "+total+" options set";
     }
-    private static int countSetFields(Object value){
+    private static int countSetFields(Object value, boolean messageOptions){
         if(value==null)return 0;
         int set = 0;
         for(Field field : instanceFields(value.getClass())){
-            if(readField(value, field)!=null)set++;
+            Object fieldValue = readField(value, field);
+            if(messageOptions?TreeFellerMessages.hasConfiguredText(fieldValue):fieldValue!=null)set++;
         }
         return set;
     }
