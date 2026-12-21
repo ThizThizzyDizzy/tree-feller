@@ -4,6 +4,7 @@ import com.thizthizzydizzy.treefeller.core.config.structure.message.*;
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
 import com.thizthizzydizzy.treefeller.core.debug.DebuggerContext;
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -42,7 +43,7 @@ public final class TreeFellerMessages{
 
     /** Match native definitions one requirement at a time so feedback remains in Core. */
     public static boolean matchesItem(IPlayerConnector player,IItemConnector item,IItemDefinition definition){
-        if(player==null||!configured(message("item")))return item.matches(definition);
+        if(player==null||!hasConfiguredText(message("item")))return item.matches(definition);
         if(definition==null)return checks(player,"tool").check("item",item.matches(null),item.getItemId(),null);
         for(Map.Entry<String,IItemDefinition> requirement:definition.requirements().entrySet()){
             String name=requirement.getKey();
@@ -52,12 +53,13 @@ public final class TreeFellerMessages{
         return checks(player,"tool").check("item",item.matches(definition),item.getItemId(),definition);
     }
 
-    private static boolean configured(Object config){
+    /** Checks whether a message or section contains any enabled text channel. */
+    public static boolean hasConfiguredText(Object config){
         if(config==null)return false;
         if(config instanceof String)return true;
         try{
             for(Field field:config.getClass().getFields())
-                if(!java.lang.reflect.Modifier.isStatic(field.getModifiers())&&configured(field.get(config)))return true;
+                if(!Modifier.isStatic(field.getModifiers())&&hasConfiguredText(field.get(config)))return true;
             return false;
         }catch(IllegalAccessException ex){throw new IllegalStateException(ex);}
     }
@@ -141,7 +143,7 @@ public final class TreeFellerMessages{
         }
         /** Options that apply behavior rather than refuse felling report their configured value. */
         public void applied(Object config){
-            if(player==null||config==null||!configured(message(section)))return;
+            if(player==null||config==null||!hasConfiguredText(message(section)))return;
             for(Field field:config.getClass().getFields()){
                 try{
                     Object value=field.get(config);

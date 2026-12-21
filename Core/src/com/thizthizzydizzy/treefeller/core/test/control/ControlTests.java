@@ -89,6 +89,7 @@ public final class ControlTests{
         commands.register(hooks);
         OptionTestSuite editor=new OptionTestSuite("controls.config").lifecycle(this::setup,this::finish,(c,h) -> {check(c,() -> h.closeControl(PLAYER));cleanup(c,h);});
         editor.add("edit-save-reload",BASE,(c,h) -> configuration(c,h));
+        editor.add("message-option-counts",BASE,ControlTests::messageOptionCounts);
         editor.register(hooks);
     }
     private static Map<String,Boolean> permissions(boolean enabled){Map<String,Boolean> values=new HashMap<>();for(String key:new String[]{"toggle","reload","debug","config"})values.put("treefeller."+key,enabled);values.put("treefeller.help",true);return values;}
@@ -264,6 +265,38 @@ public final class ControlTests{
         }finally{
             try{if(original==null)Files.deleteIfExists(path);else Files.write(path,original);}catch(IOException ex){throw new IllegalStateException(ex);}
         }
+    }
+    private static void messageOptionCounts(TestContext c,ITestPlatform h){
+        command(c,h,"config","messages.trigger.day_time | all channels unset");
+        waitForSlots(c,h,54);
+        click(c,h,"Messages");
+        assertSummary(c,h,"Trigger","0 / 16 options set");
+        click(c,h,"Trigger");
+        assertSummary(c,h,"Day Time","0 / 6 options set");
+        click(c,h,"Day Time");
+        assertSummary(c,h,"Global","Not set");
+        click(c,h,"Min");
+        click(c,h,"Global");
+        click(c,h,"Actionbar");
+        click(c,h,"Edit Value");
+        submit(c,h,"Daytime minimum");
+        click(c,h,"Back");
+        click(c,h,"Back");
+        assertSummary(c,h,"Global","Actionbar: \"Daytime minimum\"");
+        click(c,h,"Back");
+        assertSummary(c,h,"Min","1 / 4 options set");
+        click(c,h,"Back");
+        assertSummary(c,h,"Day Time","1 / 6 options set");
+        assertSummary(c,h,"Moon Phase","0 / 6 options set");
+        click(c,h,"Back");
+        assertSummary(c,h,"Trigger","1 / 16 options set");
+    }
+    private static void assertSummary(TestContext c,ITestPlatform h,String title,String expected){
+        check(c,() -> {
+            ITestPlatform.ControlSlot slot=h.controlSlots(PLAYER).stream().filter(s -> s.title.equals(title)).findFirst()
+                    .orElseThrow(() -> new AssertionError("Missing UI entry "+title));
+            equal(expected,slot.lore.isEmpty()?null:slot.lore.get(0),title+" summary");
+        });
     }
     private static void assertReadable(List<ITestPlatform.ControlSlot> slots,String context){
         if(slots.isEmpty())throw new AssertionError(context+": no inventory open");
