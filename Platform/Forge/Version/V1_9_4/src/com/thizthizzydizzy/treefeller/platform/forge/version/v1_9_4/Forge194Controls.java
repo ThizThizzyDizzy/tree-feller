@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import net.minecraft.inventory.InventoryBasic;
 import net.minecraft.inventory.ContainerChest;
+import net.minecraft.inventory.ClickType;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.text.TextComponentString;
@@ -23,7 +24,6 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.IInventory;
-import net.minecraft.inventory.InventoryBasic;
 import net.minecraft.command.CommandBase;
 import net.minecraft.entity.player.EntityPlayer;
 final class Forge194Controls{
@@ -69,7 +69,11 @@ final class Forge194Controls{
                 for(Screen.Entry entry : screen.entries)inv.func_70299_a(entry.slot, icon(entry));
                 inventories.put(player.func_110124_au(), inv);
                 player.func_71007_a(inv);
-                player.field_71070_bA = new ControlContainer(player.field_71071_by, inv, player, screen);
+                // Keep the window ID that vanilla just sent to the client.
+                ControlContainer menu = new ControlContainer(player.field_71071_by, inv, player, screen);
+                menu.field_75152_c = player.field_71070_bA.field_75152_c;
+                player.field_71070_bA = menu;
+                menu.func_75132_a(player);
             }
             @Override public void requestText(String title, String initialValue, Consumer<String> submit, Runnable cancel){
                 if(!(sender instanceof EntityPlayerMP))return;
@@ -135,11 +139,6 @@ final class Forge194Controls{
         return slots;
     }
     private static String plain(String text){return text.replaceAll("§[0-9A-FK-ORa-fk-or]", "");}
-    void click(EntityPlayerMP player, int slot, Screen.Click click){
-        Screen screen = screens.get(player.func_110124_au());
-        Screen.Entry entry = screen==null ? null : screen.entryAt(slot);
-        if(entry!=null&&entry.onClick!=null)entry.onClick.accept(click);
-    }
     void submit(EntityPlayerMP player, String text){
         Consumer<String> input = inputs.remove(player.func_110124_au());
         if(input!=null)input.accept(text);
@@ -154,15 +153,16 @@ final class Forge194Controls{
             this.screen = screen;
             this.container = container;
         }
-        @Override public ItemStack func_184996_a(int slotId, int button, net.minecraft.inventory.ClickType clickType, EntityPlayer player){
-            if(slotId>=0 && slotId<screen.size && (clickType==net.minecraft.inventory.ClickType.PICKUP||clickType==net.minecraft.inventory.ClickType.QUICK_MOVE) && (button==0||button==1)){
-                Screen.Click click = Screen.Click.of(button==1, clickType==net.minecraft.inventory.ClickType.QUICK_MOVE);
-                backend.connector.schedule(1, () -> {
-                    if(screens.get(owner.func_110124_au())==screen && inventories.get(owner.func_110124_au())==container){
-                        click(owner, slotId, click);
-                    }
-                });
-            }
+        @Override public ItemStack func_184996_a(int slotId, int button, ClickType clickType, EntityPlayer player){
+            backend.connector.schedule(1, () -> {
+                if(owner.field_71070_bA!=this||inventories.get(owner.func_110124_au())!=container)return;
+                if(slotId>=0 && slotId<screen.size && (clickType==ClickType.PICKUP||clickType==ClickType.QUICK_MOVE) && (button==0||button==1)){
+                    Screen.Entry entry = screen.entryAt(slotId);
+                    if(entry!=null&&entry.onClick!=null)entry.onClick.accept(Screen.Click.of(button==1, clickType==ClickType.QUICK_MOVE));
+                }
+                // Undo any inventory changes the client predicted for this click.
+                if(owner.field_71070_bA==this)owner.func_71120_a(this);
+            });
             return null;
         }
         @Override public void func_75134_a(EntityPlayer player){

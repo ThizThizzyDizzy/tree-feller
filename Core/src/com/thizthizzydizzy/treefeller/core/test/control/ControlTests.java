@@ -125,10 +125,22 @@ public final class ControlTests{
                 long distinctMaterials=slots.stream().map(s -> s.material).filter(m -> !m.isEmpty()).distinct().count();
                 if(distinctMaterials<6)throw new AssertionError("Expected distinct category icons, got "+distinctMaterials+": "+slots.stream().map(s -> s.material).distinct().collect(Collectors.toList()));
             });
+            OptionalInt mainWindow = TestArena.onServer(c,() -> h.controlWindowId(PLAYER));
+            if(mainWindow.isPresent()&&mainWindow.getAsInt()<=0)throw new AssertionError("Main menu must have a nonzero window ID");
+            clickSlot(c,h,0,"config | warning pane stays in its slot");
+            check(c,() -> {
+                equal(mainWindow,h.controlWindowId(PLAYER),"Warning click keeps the main window open");
+                assertSlot(h.controlSlots(PLAYER),0,"WARNING","glass_pane");
+                assertSlot(h.controlSlots(PLAYER),13,"Tools","iron_axe");
+            });
             click(c,h,"Global");
             c.waitTicks(10);
             check(c,() -> {
                 List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+                if(mainWindow.isPresent()){
+                    int windowId = h.controlWindowId(PLAYER).getAsInt();
+                    if(windowId<=0||windowId==mainWindow.getAsInt())throw new AssertionError("Global menu must have its own window ID");
+                }
                 assertReadable(slots,"Global menu");
                 assertSlot(slots,0,"Trigger","lever");
                 assertSlot(slots,1,"Detection","compass");
