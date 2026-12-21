@@ -75,6 +75,7 @@ final class FabricControlsV1_7_10{
             @Override public void requestText(String title, String initialValue, Consumer<String> submit, Runnable cancel){
                 if(!(sender instanceof class_798))return;
                 class_798 player = (class_798)sender;
+                forget(player.method_6099());
                 player.method_3208();
                 inputs.put(player.method_6099(), text -> {
                     if(text.equalsIgnoreCase("cancel"))cancel.run();
@@ -168,7 +169,17 @@ final class FabricControlsV1_7_10{
         }
         @Override public void method_3257(class_988 player){
             super.method_3257(player);
-            if(inventories.remove(owner.method_6099(), container))screens.remove(owner.method_6099());
+            UUID id = owner.method_6099();
+            if(!inventories.remove(id, container))return;
+            screens.remove(id);
+            if(screen.onClose!=null){
+                backend.connector.schedule(1, () -> {
+                    if(backend.server.method_3004().field_2708.contains(owner)
+                            &&owner.field_3972==owner.field_4000&&!inputs.containsKey(id)){
+                        screen.onClose.run();
+                    }
+                });
+            }
         }
     }
 }

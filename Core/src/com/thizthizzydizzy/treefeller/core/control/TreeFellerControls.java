@@ -11,7 +11,24 @@ import java.io.IOException;
 import java.nio.file.*;
 /** Public, transport-independent actions. Call on the server thread from any UI or integration. */
 public final class TreeFellerControls{
+    private static String configurationBeforeEdits;
+    private static TreeFellerConfiguration lastEditedConfiguration;
     private TreeFellerControls(){}
+    static synchronized void applyEdit(TreeFellerConfiguration replacement){
+        if(TreeFellerCore.config!=lastEditedConfiguration){
+            configurationBeforeEdits=ConfigWriter.writeToString(TreeFellerCore.config);
+        }
+        TreeFellerCore.config=replacement;
+        lastEditedConfiguration=replacement;
+    }
+    static synchronized boolean hasUnsavedEdits(){
+        return TreeFellerCore.config==lastEditedConfiguration&&configurationBeforeEdits!=null
+            &&!configurationBeforeEdits.equals(ConfigWriter.writeToString(TreeFellerCore.config));
+    }
+    private static void clearUnsavedEdits(){
+        configurationBeforeEdits=null;
+        lastEditedConfiguration=null;
+    }
     public static boolean permitted(ControlAudience source,String capability){
         if(source.hasPermission("treefeller."+capability))return true;
         message(source,TreeFellerCore.config.messages.no_permission);
@@ -42,18 +59,19 @@ public final class TreeFellerControls{
         TreeFellerCore.config.debug.chat=next;
         source.sendMessage("TreeFeller debug chat "+(next?"enabled":"disabled")+".");
     }
-    public static void reload(ControlAudience source){
+    public static synchronized void reload(ControlAudience source){
         if(!permitted(source,"reload"))return;
         try{
             TreeFellerConfiguration replacement=TreeFellerCore.connector.loadConfig(ConfigReader::read);
             if(replacement==null)throw new IllegalStateException("No configuration was loaded");
             TreeFellerDebugger.clearAll();
             TreeFellerCore.config=replacement;
+            clearUnsavedEdits();
             com.thizthizzydizzy.treefeller.core.compatibility.TreeFellerCompatibility.reload();
             message(source,replacement.messages.reload);
         }catch(RuntimeException ex){source.sendMessage("Could not reload TreeFeller: "+ex.getMessage());}
     }
-    public static void save(ControlAudience source){
+    public static synchronized void save(ControlAudience source){
         if(!permitted(source,"config"))return;
         Path path=TreeFellerCore.connector.configurationPath(),temporary=null;
         try{
@@ -63,6 +81,7 @@ public final class TreeFellerControls{
             ConfigWriter.write(temporary,TreeFellerCore.config);
             try{Files.move(temporary,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
             catch(AtomicMoveNotSupportedException ex){Files.move(temporary,path,StandardCopyOption.REPLACE_EXISTING);}
+            clearUnsavedEdits();
             source.sendMessage("TreeFeller configuration saved.");
         }catch(IOException|RuntimeException ex){source.sendMessage("Could not save TreeFeller: "+ex.getMessage());}
         finally{if(temporary!=null)try{Files.deleteIfExists(temporary);}catch(IOException ex){TreeFellerCore.connector.log(ex.toString());}}

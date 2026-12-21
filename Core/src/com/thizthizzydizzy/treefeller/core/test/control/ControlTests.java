@@ -115,6 +115,7 @@ public final class ControlTests{
                 equal(54,slots.size(),"Main menu has 54 slots");
                 assertReadable(slots,"Main menu");
                 assertSlot(slots,0,"WARNING","glass_pane");
+                assertUnsavedWarning(slots,false);
                 assertSlot(slots,11,"Global","grass");
                 assertSlot(slots,13,"Tools","iron_axe");
                 assertSlot(slots,15,"Trees","sapling");
@@ -145,13 +146,18 @@ public final class ControlTests{
                 assertReadable(slots,"Boolean editor");
                 assertSlot(slots,0,"True","paper");
             });
-            click(c,h,"Set to FALSE");
-            c.waitTicks(8);
-            check(c,() -> {
-                equal(false,TreeFellerCore.config.global.trigger.default_enabled,"Boolean editor applies immediately");
-                assertSlot(h.controlSlots(PLAYER),0,"False","paper");
-            });
-            click(c,h,"Back");
+            ITestPlatform.TestOutputRecorder capture=TestArena.onServer(c,() -> h.recordOutput(PLAYER));
+            try{
+                click(c,h,"Set to FALSE");
+                check(c,() -> {
+                    equal(false,TreeFellerCore.config.global.trigger.default_enabled,"Boolean editor applies immediately");
+                    assertSlot(h.controlSlots(PLAYER),0,"False","paper");
+                    equal(false,capture.messages().stream().anyMatch(m -> m.text.startsWith("Configuration updated.")),
+                        "Editing does not send a configuration update message");
+                });
+            }finally{check(c,capture::close);}
+            close(c,h,"Default Enabled | return to Trigger");
+            check(c,() -> equal(true,h.controlEntries(PLAYER).contains("Cooldown"),"Closing the value editor returns to Trigger"));
             click(c,h,"Cooldown");
             c.waitTicks(10);
             check(c,() -> {
@@ -170,8 +176,15 @@ public final class ControlTests{
             submit(c,h,"\"invalid\"");
             check(c,() -> equal(7,TreeFellerCore.config.global.trigger.cooldown,"Invalid edit leaves configuration intact"));
             click(c,h,"Back");
-            click(c,h,"Back");
-            click(c,h,"Back");
+            close(c,h,"Trigger | return to Global");
+            check(c,() -> assertSlot(h.controlSlots(PLAYER),0,"Trigger","lever"));
+            close(c,h,"Global | return to main menu");
+            check(c,() -> assertUnsavedWarning(h.controlSlots(PLAYER),true));
+            close(c,h,"Main menu | exit configuration");
+            check(c,() -> equal(0,h.controlSlots(PLAYER).size(),"Closing the main menu exits the editor"));
+            command(c,h,"config","config | reopen with unsaved changes");
+            waitForSlots(c,h,54);
+            check(c,() -> assertUnsavedWarning(h.controlSlots(PLAYER),true));
             click(c,h,"Debug");
             c.waitTicks(6);
             check(c,() -> assertReadable(h.controlSlots(PLAYER),"Debug menu"));
@@ -187,12 +200,17 @@ public final class ControlTests{
                 equal(7,ConfigReader.read(path).global.trigger.cooldown,"Saved numeric value");
                 equal(false,ConfigReader.read(path).global.trigger.default_enabled,"Saved boolean");
                 equal(DebugLevel.SUMMARY,ConfigReader.read(path).debug.text_level,"Saved enum");
-                h.closeControl(PLAYER);
+                assertUnsavedWarning(h.controlSlots(PLAYER),false);
             });
-            check(c,() -> TreeFellerCore.config.global.trigger.cooldown=99);
-            label(c,h,"reload from console | no player context required");
+            click(c,h,"Global");click(c,h,"Trigger");click(c,h,"Cooldown");click(c,h,"+10");
+            check(c,() -> equal(17,TreeFellerCore.config.global.trigger.cooldown,"Unsaved edit applies immediately"));
+            label(c,h,"reload from console | discard unsaved cooldown");
             c.executeConsole("treefeller reload");c.waitTicks(5);
             check(c,() -> equal(7,TreeFellerCore.config.global.trigger.cooldown,"Console reload applied"));
+            close(c,h,"Cooldown | return to Trigger after reload");
+            click(c,h,"Back");click(c,h,"Back");
+            check(c,() -> assertUnsavedWarning(h.controlSlots(PLAYER),false));
+            close(c,h,"Main menu | exit configuration");
             label(c,h,"toggle from console | safe player requirement");
             c.executeConsole("treefeller off");c.waitTicks(2);
             check(c,() -> TreeFellerCore.config.global.trigger.cooldown=99);
@@ -288,6 +306,17 @@ public final class ControlTests{
             }
             throw new AssertionError("Slot "+index+" ("+expectedTitle+") unexpected material: "+slot.material+", expected one of "+Arrays.toString(allowedMaterialSubstrings));
         }
+    }
+    private static void assertUnsavedWarning(List<ITestPlatform.ControlSlot> slots,boolean expected){
+        assertSlot(slots,0,"WARNING","glass_pane");
+        List<String> lore=slots.get(0).lore;
+        equal(expected,lore.contains("You have unsaved changes."),"Unsaved changes warning");
+        equal(expected,lore.contains("They will be lost on reload or server restart."),"Warning explains when changes are lost");
+    }
+    private static void close(TestContext c,ITestPlatform h,String description){
+        label(c,h,"config close | "+description);
+        check(c,() -> h.closeControl(PLAYER));
+        c.waitTicks(3);
     }
     private static void waitForSlots(TestContext c,ITestPlatform h,int expectedSize){
         for(int i=0;i<30;i++){

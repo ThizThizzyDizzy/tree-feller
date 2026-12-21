@@ -101,6 +101,7 @@ public final class SpongeControls implements CommandCallable{
             public void requestText(String title, String initialValue, Consumer<String> submit, Runnable cancel){
                 if(!(source instanceof Player))return;
                 Player p = (Player)source;
+                forget(p.getUniqueId());
                 p.closeInventory();
                 inputs.put(p.getUniqueId(), text -> {
                     if(text.equalsIgnoreCase("cancel"))cancel.run();
@@ -177,8 +178,17 @@ public final class SpongeControls implements CommandCallable{
         if(player==null)return;
         Inventory inventory = inventories.get(player.getUniqueId());
         if(inventory!=null&&event.getTargetInventory().containsInventory(inventory)){
-            inventories.remove(player.getUniqueId());
-            screens.remove(player.getUniqueId());
+            UUID id = player.getUniqueId();
+            inventories.remove(id);
+            Screen screen = screens.remove(id);
+            if(screen!=null&&screen.onClose!=null){
+                plugin.connector.schedule(1, () -> {
+                    if(Sponge.getServer().getPlayer(id).orElse(null)==player
+                            &&!SpongeNativeInventory.isViewingInventory(player)&&!inputs.containsKey(id)){
+                        screen.onClose.run();
+                    }
+                });
+            }
         }
     }
     @Listener public void onChat(MessageChannelEvent.Chat event){
