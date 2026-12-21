@@ -27,7 +27,7 @@ debug {
   }
   step-through = false
   step-limit = 20000
-  startup-logs = true
+  startup-logs = false
 }
 ```
 
@@ -39,12 +39,11 @@ debug {
 | `DETAIL` | Adds effective settings, individual blocks, fall plans, drop and planting decisions | Adds per-block decisions, effect sites, cascade boundaries and obstacles |
 | `TRACE` | Adds every scan candidate/rejection, filter checks, random rolls and falling positions | Adds scan/search/filter candidates and rejected positions, including air |
 
-Levels include all lower levels. Both channel levels default to `DETAIL` for
-compatibility with the previous enabled debug output. Use `USER` for the minimal
-player-facing mode, or `TRACE` for maximum detail. The minimal mode follows v1's
-readable reasons and outcomes, while suppressing internal scan steps and
-unmatched tool candidates. Condition failures include the measured value and
-required limit wherever applicable.
+Levels include all lower levels. Text defaults to `USER` and overlays default
+to `DETAIL`. Startup logs are disabled by default. Use `TRACE` for maximum
+detail. The `USER` level shows v1's readable reasons and outcomes and omits
+internal scan steps and unmatched tool candidates. Condition failures include
+the measured value and required limit wherever applicable.
 
 Every phase has optional `text` and `overlay` overrides: `trigger`, `detection`,
 `criteria`, `cutting`, `breaking`, `result`, `replant`, `effects`, `cascade`, and
