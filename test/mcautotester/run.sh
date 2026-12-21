@@ -6,7 +6,9 @@ local_config="$project_dir/test/mcautotester/local.env"
 if [[ -f "$local_config" ]]; then
     source "$local_config"
 fi
-if [[ -n "${TREEFELLER_FABRIC_TARGETS:-}" ]]; then
+if [[ -n "${TREEFELLER_LEGACY_PAPER_TARGETS:-}" ]]; then
+    MCAUTOTESTER_TARGETS="$TREEFELLER_LEGACY_PAPER_TARGETS"
+elif [[ -n "${TREEFELLER_FABRIC_TARGETS:-}" ]]; then
     MCAUTOTESTER_TARGETS="$TREEFELLER_FABRIC_TARGETS"
 elif [[ -n "${TREEFELLER_FORGE_TARGETS:-}" ]]; then
     MCAUTOTESTER_TARGETS="$TREEFELLER_FORGE_TARGETS"
