@@ -95,8 +95,12 @@
         <ant antfile="../Platform/Bukkit/Core/build.xml" target="jar" inheritall="false"><property name="no.deps" value="true"/></ant>
         <subant target="jar">
             <property name="no.deps" value="true"/>
-            <fileset dir=".."><include name="Platform/Bukkit/Version/*/build.xml"/></fileset>
+            <fileset dir="..">
+                <include name="Platform/Bukkit/Version/*/build.xml"/>
+                <exclude name="Platform/Bukkit/Version/Legacy/build.xml"/>
+            </fileset>
         </subant>
+        <ant antfile="../Platform/Bukkit/Version/Legacy/build.xml" target="jar" inheritall="false"/>
         <echo message="Building Bukkit compatibility connectors..."/>
         <subant target="jar">
             <fileset dir=".."><include name="Platform/Bukkit/Compatibility/**/build.xml"/></fileset>

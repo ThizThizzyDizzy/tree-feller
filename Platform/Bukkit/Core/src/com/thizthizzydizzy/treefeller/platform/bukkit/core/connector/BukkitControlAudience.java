@@ -24,7 +24,6 @@ import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 /** Bukkit rendering and event translation only. */
@@ -64,7 +63,6 @@ public final class BukkitControlAudience implements ControlAudience{
     public static final class Renderer implements Listener{
         private final TreeFellerBukkit plugin;
         private final Map<UUID, Input> input = new ConcurrentHashMap<>();
-        private static final ItemFlag EXTRA_TOOLTIP_FLAG = resolveTooltipFlag();
         private static final Enchantment GLINT_ENCHANT = resolveGlintEnchant();
         public Renderer(TreeFellerBukkit plugin){this.plugin = plugin;}
         private static Enchantment resolveGlintEnchant(){
@@ -74,12 +72,6 @@ public final class BukkitControlAudience implements ControlAudience{
             }
             Enchantment[] all = Enchantment.values();
             return all.length>0?all[0]:null;
-        }
-        private static ItemFlag resolveTooltipFlag(){
-            for(String name : new String[]{"HIDE_ADDITIONAL_TOOLTIP", "HIDE_POTION_EFFECTS"}){
-                try{return ItemFlag.valueOf(name);}catch(IllegalArgumentException ignored){}
-            }
-            return null;
         }
         private static ItemStack resolveItem(String icon, int count){
             int amount = Math.max(1, Math.min(64, count));
@@ -166,12 +158,9 @@ public final class BukkitControlAudience implements ControlAudience{
             if(meta!=null){
                 meta.setDisplayName(entry.title);
                 if(!entry.lore.isEmpty())meta.setLore(entry.lore);
-                meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
-                if(EXTRA_TOOLTIP_FLAG!=null)meta.addItemFlags(EXTRA_TOOLTIP_FLAG);
-                if(entry.glint&&GLINT_ENCHANT!=null){
-                    meta.addEnchant(GLINT_ENCHANT, 1, true);
-                    meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
-                }
+                boolean glint = entry.glint&&GLINT_ENCHANT!=null;
+                if(glint)meta.addEnchant(GLINT_ENCHANT, 1, true);
+                BukkitConnector.api.hideMenuTooltips(meta, glint);
                 item.setItemMeta(meta);
             }
             return item;

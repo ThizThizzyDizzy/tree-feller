@@ -7,6 +7,7 @@ import org.bukkit.World;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.*;
 import org.bukkit.event.Listener;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -22,6 +23,16 @@ public interface BukkitApiConnector {
     boolean extendedReach();
     ItemStack reachItem(TestItem fixture);
     ItemStack canBreakItem(TestItem fixture);
+    default void hideMenuTooltips(ItemMeta meta, boolean glint) {
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+        for (String name : new String[]{"HIDE_ADDITIONAL_TOOLTIP", "HIDE_POTION_EFFECTS"}) {
+            try {
+                meta.addItemFlags(ItemFlag.valueOf(name));
+                break;
+            } catch (IllegalArgumentException ignored) {}
+        }
+        if (glint) meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+    }
     void unbreakable(ItemMeta meta);
     void customModelData(ItemMeta meta, Integer value);
     Runnable preventItemPickup(Player player);

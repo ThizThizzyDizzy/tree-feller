@@ -33,8 +33,8 @@ public final class FixtureOptionTestSuite{
                 ctx.teleportPlayer(OptionTestSuite.PLAYER, f.x+f.cutX+.5, arena.floorY+1, f.z+f.cutZ-3.5, 0.0, 0.0);
                 TestArena.onServer(ctx, () -> {hooks.preparePlayer(OptionTestSuite.PLAYER, true); return null;});
                 f.before.run(ctx, hooks);
-                TestArena.onServer(ctx, () -> {hooks.showTestStatus(OptionTestSuite.PLAYER, option+" | "+name+" | "+(f.description==null?description.replace('\n', ' '):f.description)); return null;});
                 ctx.waitTicks(5);
+                TestArena.onServer(ctx, () -> {hooks.showTestStatus(OptionTestSuite.PLAYER, option+" | "+name+" | "+(f.description==null?description.replace('\n', ' '):f.description)); return null;});
                 ctx.breakBlock(f.x+f.cutX, arena.floorY+1+f.cutY, f.z+f.cutZ);
                 if(f.allowed)arena.assertLogsRemoved(f.tree, f.x, f.z);
                 else TestArena.onServer(ctx, () -> {

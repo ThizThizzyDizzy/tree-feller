@@ -7,7 +7,9 @@ import com.thizthizzydizzy.treefeller.core.connector.player.PlayerGameMode;
 import com.thizthizzydizzy.treefeller.core.connector.world.BlockAxis;
 import com.thizthizzydizzy.treefeller.core.connector.world.IWorldConnector;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.LongPredicate;
@@ -56,6 +58,8 @@ public interface ITestPlatform{
         List<SoundObservation> sounds();
         List<MarkerObservation> markers();
         List<ExplosionObservation> explosions();
+        /** Number of clientbound menu-close packets, where the platform observes them. */
+        default OptionalInt menuCloses(){return OptionalInt.empty();}
         @Override void close();
     }
     final class MessageObservation{
@@ -108,6 +112,7 @@ public interface ITestPlatform{
     /** Native UI event translation; assertions and navigation choices stay in Core. */
     List<String> controlEntries(String player);
     List<ControlSlot> controlSlots(String player);
+    default OptionalInt controlWindowId(String player){return OptionalInt.empty();}
     void clickControl(String player, int slot);
     void submitControlText(String player, String text);
     void closeControl(String player);

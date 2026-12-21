@@ -26,6 +26,8 @@ import org.joml.Vector3f;
 public class MojangPlayerOpsV26 extends MojangPlayerOpsV1_21_11{
     @Override public Set<String> entityTags(Entity entity){return entity.entityTags();}
     @Override public void openControlMenu(ServerPlayer player, Screen screen, SimpleContainer container, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose){
+        // Keep the client in its current screen until the open packet replaces it.
+        if(player.containerMenu instanceof ControlMenuV26)player.doCloseContainer();
         player.openMenu(new SimpleMenuProvider((syncId, inv, p) -> new ControlMenuV26(syncId, inv, container, screen, onClick, onClose), Component.literal(screen.title)));
     }
     @Override protected void observeParticle(ClientboundLevelParticlesPacket packet, PacketSink sink){

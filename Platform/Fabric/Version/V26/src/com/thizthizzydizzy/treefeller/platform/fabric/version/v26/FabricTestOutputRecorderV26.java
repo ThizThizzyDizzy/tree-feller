@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,6 +28,7 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.ClientboundContainerClosePacket;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
@@ -71,6 +73,7 @@ final class FabricTestOutputRecorderV26 implements TestOutputRecorder{
     private final List<ParticleObservation> particles = new CopyOnWriteArrayList<>();
     private final List<SoundObservation> sounds = new CopyOnWriteArrayList<>();
     private final List<ExplosionObservation> explosions = new CopyOnWriteArrayList<>();
+    private volatile int menuCloses;
     private volatile Throwable observationError;
     FabricTestOutputRecorderV26(ServerPlayer player){
         this.level = player.level();
@@ -102,6 +105,10 @@ final class FabricTestOutputRecorderV26 implements TestOutputRecorder{
     private void observe(Object value){
         if(value instanceof ClientboundBundlePacket){
             for(Object sub : ((ClientboundBundlePacket)value).subPackets())observe(sub);
+            return;
+        }
+        if(value instanceof ClientboundContainerClosePacket){
+            menuCloses++;
             return;
         }
         if(value instanceof ClientboundSystemChatPacket){
@@ -151,6 +158,7 @@ final class FabricTestOutputRecorderV26 implements TestOutputRecorder{
     private void checkError(){
         if(observationError!=null)throw new IllegalStateException("Packet observation failed", observationError);
     }
+    @Override public OptionalInt menuCloses(){checkError(); return OptionalInt.of(menuCloses);}
     @Override public List<MessageObservation> messages(){checkError(); return new ArrayList<>(messages);}
     @Override public List<ParticleObservation> particles(){checkError(); return new ArrayList<>(particles);}
     @Override public List<SoundObservation> sounds(){checkError(); return new ArrayList<>(sounds);}

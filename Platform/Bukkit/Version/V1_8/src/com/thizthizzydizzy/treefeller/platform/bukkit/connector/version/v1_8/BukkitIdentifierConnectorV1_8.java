@@ -12,7 +12,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
 import org.bukkit.enchantments.Enchantment;
-public final class BukkitIdentifierConnectorV1_8 implements BukkitIdentifierConnector{
+public class BukkitIdentifierConnectorV1_8 implements BukkitIdentifierConnector{
     @Override public String materialKey(Material material,boolean block){
         if(material==Material.AIR)return "minecraft:air";
         try{
@@ -56,6 +56,9 @@ public final class BukkitIdentifierConnectorV1_8 implements BukkitIdentifierConn
         }
         for(World world:Bukkit.getWorlds()){String key=dimensionKey(world);Identifiers.register(IdentifierType.DIMENSION,key,key,world.getName());}
         BukkitLegacyIdentifiers.sounds();
+        registerParticles();
+    }
+    protected void registerParticles(){
         try{
             String craft=Bukkit.getServer().getClass().getPackage().getName();
             String version=craft.substring(craft.lastIndexOf('.')+1);

@@ -67,10 +67,13 @@ public class BukkitBlockDataConnectorV1_8 implements BukkitBlockDataConnector{
         WoodVariant variant=BukkitConnector.identifiers.woodVariant(key);
         return variant==null||variant.matches(block.getData());
     }
+    @Override public void removeBlock(Block block){
+        block.setTypeIdAndData(Material.AIR.getId(),(byte)0,true);
+    }
     @Override public void setMaterial(Block block,Material material,String key){
         WoodVariant variant=BukkitConnector.identifiers.woodVariant(key);
         if(variant==null){
-            BukkitBlockDataConnector.super.setMaterial(block,material,key);
+            if(block.getType()!=material)block.setTypeIdAndData(material.getId(),(byte)0,false);
         }else if(block.getType()!=material){
             block.setTypeIdAndData(material.getId(),(byte)variant.data,false);
         }else if(!variant.matches(block.getData())){
