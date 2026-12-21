@@ -91,6 +91,8 @@ public class SrgModernPlayerOpsV1_20_2 implements SrgModernPlayerOps{
         player.f_8906_.m_141995_(new ClientboundBlockUpdatePacket(pos, state));
     }
     @Override public void openControlMenu(ServerPlayer player, Screen screen, SimpleContainer container, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose){
+        // Keep the client in its current screen until the open packet replaces it.
+        if(player.f_36096_ instanceof ControlMenu)player.m_9230_();
         player.m_5893_(new SimpleMenuProvider((syncId, inv, p) -> new ControlMenu(syncId, inv, container, screen, onClick, onClose), literal(screen.title)));
     }
     @Override public void closeScreen(ServerPlayer player){player.m_6915_();}

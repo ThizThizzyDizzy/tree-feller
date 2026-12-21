@@ -87,6 +87,8 @@ public class MojangPlayerOpsV1_20_2 implements MojangPlayerOps{
         player.connection.send(new ClientboundBlockUpdatePacket(pos, state));
     }
     @Override public void openControlMenu(ServerPlayer player, Screen screen, SimpleContainer container, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose){
+        // Keep the client in its current screen until the open packet replaces it.
+        if(player.containerMenu instanceof ControlMenu)player.doCloseContainer();
         player.openMenu(new SimpleMenuProvider((syncId, inv, p) -> new ControlMenu(syncId, inv, container, screen, onClick, onClose), Component.literal(screen.title)));
     }
     @Override public void closeScreen(ServerPlayer player){player.closeContainer();}

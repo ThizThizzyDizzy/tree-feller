@@ -84,8 +84,8 @@ final class FabricControlsV1_14{
                     icon.method_7939(entry.count);
                     container.method_5447(entry.slot, IntermediaryVersions.nbt.withDisplay(backend.server, icon, entry));
                 }
-                inventories.put(player.method_5667(), container);
-                IntermediaryVersions.player.openControlMenu(player, screen, container,
+                class_1277 previous = inventories.put(player.method_5667(), container);
+                IntermediaryVersions.player.openControlMenu(player, screen, container, previous,
                         (slot, click) -> queueClick(player, screen, container, slot, click),
                         () -> {
                             UUID id = player.method_5667();

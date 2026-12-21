@@ -106,6 +106,7 @@ public final class ControlTests{
     private void configuration(TestContext c,ITestPlatform h){
         Path path=TreeFellerCore.connector.configurationPath();byte[] original;
         try{original=Files.exists(path)?Files.readAllBytes(path):null;}catch(IOException ex){throw new IllegalStateException(ex);}
+        ITestPlatform.TestOutputRecorder capture=TestArena.onServer(c,() -> h.recordOutput(PLAYER));
         try{
             command(c,h,"config","config | open main menu");
             waitForSlots(c,h,54);
@@ -135,6 +136,7 @@ public final class ControlTests{
                 assertSlot(slots,1,"Detection","compass");
                 assertSlot(slots,53,"Back",h.supportsMaterial("barrier")?"barrier":"redstone_block");
             });
+            assertMenuCloses(c,capture,0,"Main menu to Global");
             click(c,h,"Trigger");
             c.waitTicks(10);
             check(c,() -> assertReadable(h.controlSlots(PLAYER),"Trigger menu"));
@@ -146,18 +148,18 @@ public final class ControlTests{
                 assertReadable(slots,"Boolean editor");
                 assertSlot(slots,0,"True","paper");
             });
-            ITestPlatform.TestOutputRecorder capture=TestArena.onServer(c,() -> h.recordOutput(PLAYER));
-            try{
-                click(c,h,"Set to FALSE");
-                check(c,() -> {
-                    equal(false,TreeFellerCore.config.global.trigger.default_enabled,"Boolean editor applies immediately");
-                    assertSlot(h.controlSlots(PLAYER),0,"False","paper");
-                    equal(false,capture.messages().stream().anyMatch(m -> m.text.startsWith("Configuration updated.")),
-                        "Editing does not send a configuration update message");
-                });
-            }finally{check(c,capture::close);}
+            assertMenuCloses(c,capture,0,"Trigger to boolean editor");
+            click(c,h,"Set to FALSE");
+            check(c,() -> {
+                equal(false,TreeFellerCore.config.global.trigger.default_enabled,"Boolean editor applies immediately");
+                assertSlot(h.controlSlots(PLAYER),0,"False","paper");
+                equal(false,capture.messages().stream().anyMatch(m -> m.text.startsWith("Configuration updated.")),
+                    "Editing does not send a configuration update message");
+            });
+            assertMenuCloses(c,capture,0,"Editing boolean value");
             close(c,h,"Default Enabled | return to Trigger");
             check(c,() -> equal(true,h.controlEntries(PLAYER).contains("Cooldown"),"Closing the value editor returns to Trigger"));
+            int closesAfterEscape=TestArena.onServer(c,() -> capture.menuCloses().orElse(0));
             click(c,h,"Cooldown");
             c.waitTicks(10);
             check(c,() -> {
@@ -170,6 +172,7 @@ public final class ControlTests{
             click(c,h,"-1");
             check(c,() -> equal(9,TreeFellerCore.config.global.trigger.cooldown,"Integer -1 button"));
             clickSlot(c,h,0,"Cooldown display | type 7");
+            assertMenuCloses(c,capture,closesAfterEscape+1,"Cooldown editor to chat input");
             submit(c,h,"7");
             check(c,() -> equal(7,TreeFellerCore.config.global.trigger.cooldown,"Numeric text edit"));
             clickSlot(c,h,0,"Cooldown display | reject invalid");
@@ -280,8 +283,12 @@ public final class ControlTests{
             finally{check(c,revoke);}
             check(c,() -> h.closeControl(PLAYER));
         }finally{
+            check(c,capture::close);
             try{if(original==null)Files.deleteIfExists(path);else Files.write(path,original);}catch(IOException ex){throw new IllegalStateException(ex);}
         }
+    }
+    private static void assertMenuCloses(TestContext c, ITestPlatform.TestOutputRecorder capture, int expected, String context){
+        check(c,() -> capture.menuCloses().ifPresent(actual -> equal(expected,actual,context+" close packets")));
     }
     private static void assertReadable(List<ITestPlatform.ControlSlot> slots,String context){
         if(slots.isEmpty())throw new AssertionError(context+": no inventory open");

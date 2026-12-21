@@ -98,6 +98,8 @@ final class FabricControlsV26{
                     container.setItem(entry.slot, icon);
                 }
                 inventories.put(player.getUUID(), container);
+                // Keep the client in its current screen until the open packet replaces it.
+                if(player.containerMenu instanceof ControlMenu)player.doCloseContainer();
                 player.openMenu(new SimpleMenuProvider((syncId, inv, p) -> new ControlMenu(syncId, inv, container, player, screen), Component.literal(screen.title)));
             }
             @Override public void requestText(String title, String initialValue, Consumer<String> submit, Runnable cancel){

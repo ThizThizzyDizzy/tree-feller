@@ -19,8 +19,11 @@ final class BreakingTestSuite{
     }
     BreakingTestSuite add(String name,String config,Check check){return add(name,config,(ctx,h,f) -> {},check);}
     BreakingTestSuite add(String name,String config,Check before,Check check){
+        return add(name,config,(ctx,h,f) -> {},before,check);
+    }
+    BreakingTestSuite add(String name,String config,Check setup,Check before,Check check){
         int index=fixtures.size();
-        Fixture f=new Fixture(4+(index%4)*24,8+(index/4)*24);
+        Fixture f=new Fixture(4+(index%4)*24,8+(index/4)*24,setup);
         fixtures.add(f);
         String base="trees = [{ trunk = [spruce_log], leaves = [spruce_leaves]"+(cutRoot?", roots = [oak_log]":"")+" }]\n"
                 +"global.detection.decorations = [{ blocks = [glowstone], direction = SIDE }]\n"
@@ -87,6 +90,7 @@ final class BreakingTestSuite{
             }
             return null;
         });
+        for(Fixture f : fixtures)f.setup.run(ctx,hooks,f);
     }
     void await(TestContext ctx,Fixture f){
         int quiet=0;
@@ -126,9 +130,10 @@ final class BreakingTestSuite{
     }
     static final class Fixture{
         final int x,z;
+        final Check setup;
         boolean observing,sawFalling;
         List<ITestPlatform.FallingObservation> initialFalling=Collections.emptyList();
-        Fixture(int x,int z){this.x=x;this.z=z;}
+        Fixture(int x,int z,Check setup){this.x=x;this.z=z;this.setup=setup;}
     }
     @FunctionalInterface interface Check{void run(TestContext ctx,ITestPlatform hooks,Fixture fixture);}
 }
