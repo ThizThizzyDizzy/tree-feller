@@ -11,7 +11,7 @@ public class DebugConfiguration {
     public boolean chat = false;
     @ConfigComment("Send debug text to the server console")
     public boolean console = false;
-    @ConfigComment("Enable the world overlay (client-only block changes on Bukkit)")
+    @ConfigComment("Show the debug world overlay using client-only block changes")
     public boolean block_changes = false;
     @ConfigComment("OFF, USER (plain outcomes), SUMMARY (phase totals), DETAIL (decisions/blocks), TRACE (every scan candidate)")
     public DebugLevel text_level = DebugLevel.USER;

@@ -106,6 +106,7 @@ public class BukkitConnector implements TreeFellerConnector{
             .atVersion("26.1","26_R1").match(MINECRAFT_VERSION));
     }
     @Override public void registerIdentifiers(){identifiers.register();}
+    @Override public boolean supportsBukkitConfiguration(){return true;}
     @Override
     public Path configurationPath(){return new File(treefeller.getDataFolder(), "config.conf").toPath();}
     @Override
