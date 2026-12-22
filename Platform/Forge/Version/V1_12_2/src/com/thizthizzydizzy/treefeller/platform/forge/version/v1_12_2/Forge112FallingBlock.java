@@ -21,11 +21,11 @@ final class Forge112FallingBlock implements FallingBlockHandle{
     boolean pendingLanding;
     Runnable pendingOutcome;
     boolean held;
-    Forge112FallingBlock(WorldServer world, long pos, Block block, int meta, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
+    Forge112FallingBlock(WorldServer world, long pos, Double feetY, Block block, int meta, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
         this.world = world;
         this.impact = impact;
         this.failed = failed;
-        this.entity = new TreeFellerFallingBlock(world, BlockPos.getX(pos)+0.5, BlockPos.getY(pos)+0.5, BlockPos.getZ(pos)+0.5, block, meta, this);
+        this.entity = new TreeFellerFallingBlock(world, BlockPos.getX(pos)+0.5, feetY==null?BlockPos.getY(pos)+0.5:feetY, BlockPos.getZ(pos)+0.5, block, meta, this);
         this.entity.field_70159_w = velocity.x;
         this.entity.field_70181_x = velocity.y;
         this.entity.field_70179_y = velocity.z;

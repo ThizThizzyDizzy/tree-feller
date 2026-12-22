@@ -132,9 +132,9 @@ public class SrgFlattenedWorldConnector implements IWorldConnector{
         BlockState s = state(pos);
         return SrgFlattenedVersions.world.getIntProperty(s, "distance", -1);
     }
-    @Override public FallingBlockHandle spawnFallingBlock(long pos, BlockSnapshot data, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
+    @Override public FallingBlockHandle spawnFallingBlock(long pos,Double feetY, BlockSnapshot data, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
         BlockState s = ((SrgFlattenedSnapshot)(data instanceof NbtBlockSnapshot ? ((NbtBlockSnapshot)data).state : data)).state;
-        SrgFlattenedFallingBlock handle = new SrgFlattenedFallingBlock(level, pos, s, velocity, impact, failed);
+        SrgFlattenedFallingBlock handle = new SrgFlattenedFallingBlock(level, pos, feetY, s, velocity, impact, failed);
         SrgFlattenedBackend.instance.falling.put(SrgFlattenedVersions.player.entityUuid(handle.entity), handle);
         handle.keepAlive();
         level.func_217376_c(handle.entity);

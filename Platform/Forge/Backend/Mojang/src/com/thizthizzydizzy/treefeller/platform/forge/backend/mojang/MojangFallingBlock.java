@@ -24,10 +24,10 @@ final class MojangFallingBlock implements FallingBlockHandle{
     boolean impactReported;
     boolean pendingLanding;
     Runnable pendingOutcome;
-    MojangFallingBlock(ServerLevel level, long pos, BlockState state, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
+    MojangFallingBlock(ServerLevel level, long pos, Double feetY, BlockState state, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
         this.impact = impact;
         this.failed = failed;
-        this.entity = new TreeFellerFallingBlock(level, BlockPos.getX(pos)+0.5, BlockPos.getY(pos), BlockPos.getZ(pos)+0.5, state, this);
+        this.entity = new TreeFellerFallingBlock(level, BlockPos.getX(pos)+0.5, feetY==null?BlockPos.getY(pos):feetY, BlockPos.getZ(pos)+0.5, state, this);
         this.entity.setDeltaMovement(new Vec3(velocity.x, velocity.y, velocity.z));
         this.entity.dropItem = false;
         this.entity.setStartPos(new net.minecraft.core.BlockPos(BlockPos.getX(pos), BlockPos.getY(pos), BlockPos.getZ(pos)));

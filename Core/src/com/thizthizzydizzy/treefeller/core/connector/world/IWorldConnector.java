@@ -1,9 +1,12 @@
 package com.thizthizzydizzy.treefeller.core.connector.world;
+import com.thizthizzydizzy.treefeller.core.breaking.FallVector;
 import com.thizthizzydizzy.treefeller.core.TreeFellerCore;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IBlockDefinition;
 import com.thizthizzydizzy.treefeller.core.connector.item.IItemConnector;
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
 import java.util.Collection;
+import java.util.function.BiConsumer;
+import java.util.function.LongConsumer;
 public interface IWorldConnector{
     /** Run on the thread owning this location. */
     default void schedule(long pos, int delay, Runnable action){TreeFellerCore.connector.schedule(delay,action);}
@@ -27,9 +30,12 @@ public interface IWorldConnector{
     boolean isPassable(long pos);
     int minHeight();
     int maxHeight();
-    FallingBlockHandle spawnFallingBlock(long pos, BlockSnapshot data,
-            com.thizthizzydizzy.treefeller.core.breaking.FallVector velocity,
-            java.util.function.BiConsumer<Long, Float> impact, java.util.function.LongConsumer failed);
+    default FallingBlockHandle spawnFallingBlock(long pos,BlockSnapshot data,FallVector velocity,BiConsumer<Long,Float> impact,LongConsumer failed){
+        return spawnFallingBlock(pos,null,data,velocity,impact,failed);
+    }
+    /** A null feet height uses the platform's ordinary spawn position for the source block. */
+    FallingBlockHandle spawnFallingBlock(long pos,Double feetY,BlockSnapshot data,
+            FallVector velocity,BiConsumer<Long,Float> impact,LongConsumer failed);
 
     public Collection<IItemConnector> getDrops(long pos, IItemConnector tool, IPlayerConnector player);
     public void removeBlock(long pos);

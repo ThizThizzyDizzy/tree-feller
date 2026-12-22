@@ -60,12 +60,12 @@ public class BukkitWorldConnector implements IWorldConnector{
         catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
     }
     @Override public int maxHeight(){return world.getMaxHeight();}
-    @Override public FallingBlockHandle spawnFallingBlock(long pos,
+    @Override public FallingBlockHandle spawnFallingBlock(long pos,Double feetY,
             BlockSnapshot data,
             FallVector velocity,
             BiConsumer<Long,Float> impact,LongConsumer failed){
         FallingBlock entity=BukkitConnector.blockData.spawn(
-                block(pos).getLocation().add(.5,.5,.5),data instanceof NbtBlockSnapshot?((NbtBlockSnapshot)data).state:data);
+                new Location(world,BlockPos.getX(pos)+.5,feetY==null?BlockPos.getY(pos)+.5:feetY,BlockPos.getZ(pos)+.5),data instanceof NbtBlockSnapshot?((NbtBlockSnapshot)data).state:data);
         entity.setDropItem(false);
         entity.setVelocity(new Vector(velocity.x,velocity.y,velocity.z));
         return JavaPlugin.getPlugin(TreeFellerBukkit.class).createFallingBlock(entity,impact,failed);

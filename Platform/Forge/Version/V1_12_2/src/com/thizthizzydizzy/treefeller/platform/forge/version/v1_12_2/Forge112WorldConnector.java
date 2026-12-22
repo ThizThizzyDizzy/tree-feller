@@ -178,10 +178,10 @@ public class Forge112WorldConnector implements IWorldConnector{
     }
     @Override public BlockAxis getBlockAxis(long pos){return new Forge112Snapshot(block(pos), meta(pos)).axis();}
     @Override public int getLeafDistance(long pos){return -1;}
-    @Override public FallingBlockHandle spawnFallingBlock(long pos, BlockSnapshot data, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
+    @Override public FallingBlockHandle spawnFallingBlock(long pos,Double feetY, BlockSnapshot data, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
         Forge112Snapshot snap = (Forge112Snapshot)(data instanceof NbtBlockSnapshot ? ((NbtBlockSnapshot)data).state : data);
         world.func_72964_e(BlockPos.getX(pos)>>4, BlockPos.getZ(pos)>>4);
-        Forge112FallingBlock handle = new Forge112FallingBlock(world, pos, snap.block, snap.meta, velocity, impact, failed);
+        Forge112FallingBlock handle = new Forge112FallingBlock(world, pos, feetY, snap.block, snap.meta, velocity, impact, failed);
         Forge112Backend.instance.falling.put(handle.entity.func_110124_au(), handle);
         handle.keepAlive();
         if(!world.func_72838_d(handle.entity)){

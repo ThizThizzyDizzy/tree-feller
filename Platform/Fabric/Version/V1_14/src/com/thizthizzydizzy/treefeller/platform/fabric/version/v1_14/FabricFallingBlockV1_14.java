@@ -23,12 +23,12 @@ final class FabricFallingBlockV1_14 implements FallingBlockHandle{
     boolean pendingLanding;
     Runnable pendingOutcome;
     @SuppressWarnings("unchecked")
-    FabricFallingBlockV1_14(class_3218 world, long pos, class_2680 state, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
+    FabricFallingBlockV1_14(class_3218 world, long pos, Double feetY, class_2680 state, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
         this.world = world;
         this.impact = impact;
         this.failed = failed;
         class_1299<class_1540> type = (class_1299<class_1540>)IntermediaryVersions.registries.entityType("minecraft:falling_block");
-        this.entity = new TreeFellerFallingBlock(type, world, BlockPos.getX(pos)+0.5, BlockPos.getY(pos), BlockPos.getZ(pos)+0.5, state, this);
+        this.entity = new TreeFellerFallingBlock(type, world, BlockPos.getX(pos)+0.5, feetY==null?BlockPos.getY(pos):feetY, BlockPos.getZ(pos)+0.5, state, this);
         IntermediaryVersions.player.setEntityVelocity(this.entity, velocity.x, velocity.y, velocity.z);
         this.entity.field_7193 = false;
         this.entity.method_6963(new class_2338(BlockPos.getX(pos), BlockPos.getY(pos), BlockPos.getZ(pos)));

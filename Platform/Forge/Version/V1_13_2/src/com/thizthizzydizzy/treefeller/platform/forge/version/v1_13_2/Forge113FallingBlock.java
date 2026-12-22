@@ -21,10 +21,10 @@ final class Forge113FallingBlock implements FallingBlockHandle{
     boolean impactReported;
     boolean pendingLanding;
     Runnable pendingOutcome;
-    Forge113FallingBlock(WorldServer level, long pos, IBlockState state, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
+    Forge113FallingBlock(WorldServer level, long pos, Double feetY, IBlockState state, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
         this.impact = impact;
         this.failed = failed;
-        this.entity = new TreeFellerFallingBlock(level, BlockPos.getX(pos)+0.5, BlockPos.getY(pos), BlockPos.getZ(pos)+0.5, state, this);
+        this.entity = new TreeFellerFallingBlock(level, BlockPos.getX(pos)+0.5, feetY==null?BlockPos.getY(pos):feetY, BlockPos.getZ(pos)+0.5, state, this);
         Forge113Ops.setVelocity(this.entity, velocity.x, velocity.y, velocity.z);
         this.entity.field_145813_c = false;
         this.entity.func_184530_a(new net.minecraft.util.math.BlockPos(BlockPos.getX(pos), BlockPos.getY(pos), BlockPos.getZ(pos)));

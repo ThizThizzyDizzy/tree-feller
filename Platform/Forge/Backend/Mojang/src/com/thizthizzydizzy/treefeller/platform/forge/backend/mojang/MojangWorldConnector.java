@@ -133,9 +133,9 @@ public class MojangWorldConnector implements IWorldConnector{
         BlockState s = state(pos);
         return s.hasProperty(BlockStateProperties.DISTANCE) ? s.getValue(BlockStateProperties.DISTANCE) : -1;
     }
-    @Override public FallingBlockHandle spawnFallingBlock(long pos, BlockSnapshot data, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
+    @Override public FallingBlockHandle spawnFallingBlock(long pos,Double feetY, BlockSnapshot data, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
         BlockState s = ((MojangSnapshot)(data instanceof NbtBlockSnapshot ? ((NbtBlockSnapshot)data).state : data)).state;
-        MojangFallingBlock handle = new MojangFallingBlock(level, pos, s, velocity, impact, failed);
+        MojangFallingBlock handle = new MojangFallingBlock(level, pos, feetY, s, velocity, impact, failed);
         MojangBackend.instance.falling.put(handle.entity.getUUID(), handle);
         handle.keepAlive();
         level.addFreshEntity(handle.entity);

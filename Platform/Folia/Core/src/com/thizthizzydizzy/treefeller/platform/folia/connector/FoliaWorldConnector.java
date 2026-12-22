@@ -121,7 +121,7 @@ public final class FoliaWorldConnector extends BukkitWorldConnector{
     @Override public void dropItem(long pos,IItemConnector item){call(pos,() -> {super.dropItem(pos,item);return null;});}
     @Override public void dropItem(long pos,IItemConnector item,IPlayerConnector player){call(pos,() -> {super.dropItem(pos,item,player);return null;});}
     @Override public boolean sendBlockBreakEvent(long pos,IPlayerConnector player){return call(pos,() -> super.sendBlockBreakEvent(pos,player));}
-    @Override public FallingBlockHandle spawnFallingBlock(long pos,BlockSnapshot data,FallVector velocity,BiConsumer<Long,Float> impact,LongConsumer failed){
-        return RegionWork.falling((hit,fail) -> call(pos,() -> super.spawnFallingBlock(pos,data,velocity,hit,fail)),impact,failed);
+    @Override public FallingBlockHandle spawnFallingBlock(long pos,Double feetY,BlockSnapshot data,FallVector velocity,BiConsumer<Long,Float> impact,LongConsumer failed){
+        return RegionWork.falling((hit,fail) -> call(pos,() -> super.spawnFallingBlock(pos,feetY,data,velocity,hit,fail)),impact,failed);
     }
 }

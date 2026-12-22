@@ -53,6 +53,8 @@ public class TreeFellerBreaking{
         private final DebuggerContext context;
         private final Map<Long, BlockPlan> plans=new LinkedHashMap<>();
         private final Set<Long> landedBlocks=new HashSet<>();
+        private final Set<BlockPlan> naturalFlights=new HashSet<>();
+        private final Map<BlockPlan,Long> pendingLandings=new LinkedHashMap<>();
         private final List<BlockPlan> naturalPending=new ArrayList<>();
         private final SaplingReplant replant;
         private final long origin;
@@ -61,9 +63,8 @@ public class TreeFellerBreaking{
         private final int lowest;
         private final FallVector direction;
         private final boolean creative;
+        private boolean landingCheckScheduled;
         private int remaining;
-        private int naturalEntities;
-        private final Map<BlockPlan,Long> naturalLandings=new LinkedHashMap<>();
         private PreparedBreak(IWorldConnector world,IPlayerConnector player,DetectionResult detected,List<TreeNode> nodes,IItemConnector tool,
                 BreakingConfiguration config,ResultConfiguration resultConfig,DebuggerContext context){
             this.world=world;this.player=player;this.config=config;this.resultConfig=resultConfig;this.context=context;
@@ -91,7 +92,6 @@ public class TreeFellerBreaking{
                 Landing landing=behavior.landing==null?(natural||entity?Landing.PLACE:Landing.BREAK):behavior.landing;
                 FallVector velocity=natural?FallPhysics.naturalVelocity(node.pos,lowest,direction,FallPhysics.value(config.vertical_fall_velocity))
                         :FallPhysics.velocity(config,node.pos,origin,direction,random);
-                if(conversion==null&&natural&&entity&&landing==Landing.PLACE)naturalEntities++;
                 if(context.active(DebugLevel.DETAIL))context.decision(DebugLevel.DETAIL,node.pos,OverlayMark.SELECTED,"behavior: natural="+natural+", entity="+entity+", landing="+landing
                         +", conversion="+DebuggerContext.describe(conversion)+", velocity="+DebuggerContext.describe(velocity));
                 plans.put(node.pos,new BlockPlan(node,world.snapshot(node.pos),conversion,behavior,natural,entity,landing,velocity,
@@ -117,12 +117,12 @@ public class TreeFellerBreaking{
                 if(plan==null)throw new IllegalStateException("Block processed twice");
                 remaining--;
                 if(sendEvents&&node.pos!=initiatingEvent&&!world.sendBlockBreakEvent(node.pos,player)){
-                    skipped(plan);
+                    replant.release(node.pos);
                     context.decision(DebugLevel.DETAIL,node.pos,OverlayMark.RETAINED,"Cancelled Bukkit block break event");
                     continue;
                 }
                 if(!world.isUnchanged(node.pos,plan.data)){
-                    skipped(plan);context.decision(DebugLevel.DETAIL,node.pos,OverlayMark.RETAINED,"Block changed during deferred felling");continue;
+                    replant.release(node.pos);context.decision(DebugLevel.DETAIL,node.pos,OverlayMark.RETAINED,"Block changed during deferred felling");continue;
                 }
                 boolean removed=plan.conversion!=null||plan.natural||plan.landing==Landing.PLACE;
                 double multiplier=1;
@@ -133,7 +133,7 @@ public class TreeFellerBreaking{
                 }
                 java.util.Map<PluginCompatibility,Object> previous=plan.conversion==null?null:TreeFellerCompatibility.capture(compatibility,node.pos);
                 if(!world.removeBlock(node.pos,plan.data)){
-                    skipped(plan);
+                    replant.release(node.pos);
                     context.decision(DebugLevel.DETAIL,node.pos,OverlayMark.RETAINED,"Block changed during deferred felling");continue;
                 }
                 removedPlans.put(node.pos,plan);
@@ -184,10 +184,6 @@ public class TreeFellerBreaking{
             for(BlockPlan plan : selected)context.mark(DebugLevel.USER,plan.node.pos,plan.conversion==null?OverlayMark.REMOVED:OverlayMark.CONVERTED);
             return new BreakingResult(selected.stream().map(p -> p.node).collect(java.util.stream.Collectors.toList()),immediate);
         }
-        private void skipped(BlockPlan plan){
-            replant.release(plan.node.pos);
-            if(plan.conversion==null&&plan.natural&&plan.entity&&plan.landing==Landing.PLACE){naturalEntities--;settleNatural();}
-        }
         private void settle(BlockPlan plan){
             if(world.requiresCoordination()&&RegionWork.current()==null){world.coordinate(player,() -> settle(plan));return;}
             long target=plan.natural?naturalTarget(plan):plan.node.pos;
@@ -196,15 +192,18 @@ public class TreeFellerBreaking{
         private boolean tryPlace(BlockPlan plan,long target){
             // Several native impacts can arrive before the coordinator places
             // the first one. Stack those landings as native collisions would.
-            while(landedBlocks.contains(target)&&BlockPos.getY(target)+1<world.maxHeight())
-                target=BlockPos.toPos(BlockPos.getX(target),BlockPos.getY(target)+1,BlockPos.getZ(target));
-            final long destination=target;
+            final long destination=stackedTarget(target);
             boolean placed=world.call(destination,() -> {
                 if(!replaceable(destination))return false;
                 place(destination,rotated(plan,destination));return true;
             });
             if(placed)landedBlocks.add(destination);
             return placed;
+        }
+        private long stackedTarget(long target){
+            while(landedBlocks.contains(target)&&BlockPos.getY(target)+1<world.maxHeight())
+                target=BlockPos.toPos(BlockPos.getX(target),BlockPos.getY(target)+1,BlockPos.getZ(target));
+            return target;
         }
         private void place(long pos,BlockSnapshot data){
             Map<PluginCompatibility,Object> previous=TreeFellerCompatibility.capture(compatibility,pos);
@@ -254,6 +253,7 @@ public class TreeFellerBreaking{
                 plan.held=true;
                 plan.handle.hold(new FallVector(BlockPos.getX(plan.node.pos)+.5,BlockPos.getY(plan.node.pos),BlockPos.getZ(plan.node.pos)+.5));
             }
+            if(plan.natural&&plan.landing==Landing.PLACE&&!creative)naturalFlights.add(plan);
             watch(plan,0);
         }
         private void impact(BlockPlan plan,long target,float fallDistance){
@@ -263,12 +263,14 @@ public class TreeFellerBreaking{
                 plan.handle.remove();
                 plan.handle=world.spawnFallingBlock(below,plan.data,new FallVector(0,downward,0),
                         (p,d) -> impact(plan,p,d),p -> finish(plan,p,true,0));
+                naturalFlights.remove(plan);
                 watch(plan,0);
             }else finish(plan,target,false,Math.max(fallDistance,(float)(plan.peak-BlockPos.getY(target))));
         }
         private void watch(BlockPlan plan,int ticks){
             FallingBlockHandle watched=plan.handle;
             FallVector last=watched.position();
+            plan.flightPosition=last;
             watched.schedule(1,() -> {
                 if(plan.done||plan.handle!=watched)return;
                 FallVector p=plan.handle.position();
@@ -291,73 +293,99 @@ public class TreeFellerBreaking{
                 finish(plan,target,true,0);
             });
         }
-        private void watchLanding(BlockPlan plan){
-            plan.handle.schedule(1,() -> {
-                synchronized(PreparedBreak.this){
-                    if(!naturalLandings.containsKey(plan))return;
-                    plan.handle.keepAlive();
-                    watchLanding(plan);
+        private boolean blocksNaturalFlight(long target){
+            // Placing into another log's path can make vanilla stop or discard it early.
+            // A falling block is just under one block wide. Check the path of its
+            // center against the destination expanded by half that width.
+            double x=BlockPos.getX(target),z=BlockPos.getZ(target);
+            for(BlockPlan flight : naturalFlights){
+                FallVector p=flight.flightPosition,v=flight.velocity;
+                if(v.x==0&&v.z==0)continue;
+                double enter=0,exit=Double.POSITIVE_INFINITY;
+                if(v.x==0){
+                    if(p.x<=x-.5||p.x>=x+1.5)continue;
+                }else{
+                    double a=(x-.5-p.x)/v.x,b=(x+1.5-p.x)/v.x;
+                    enter=Math.max(enter,Math.min(a,b));
+                    exit=Math.min(exit,Math.max(a,b));
                 }
-            });
+                if(v.z==0){
+                    if(p.z<=z-.5||p.z>=z+1.5)continue;
+                }else{
+                    double a=(z-.5-p.z)/v.z,b=(z+1.5-p.z)/v.z;
+                    enter=Math.max(enter,Math.min(a,b));
+                    exit=Math.min(exit,Math.max(a,b));
+                }
+                if(enter<exit)return true;
+            }
+            return false;
         }
-        private void settleNatural(){
-            if(naturalEntities!=0)return;
-            List<Map.Entry<BlockPlan,Long>> landings=new ArrayList<>(naturalLandings.entrySet());
-            naturalLandings.clear();
-            settleNatural(landings,0,new HashSet<>());
+        private synchronized void settleLandings(){
+            Set<Long> blockedColumns=new HashSet<>();
+            for(Iterator<Map.Entry<BlockPlan,Long>> iterator=pendingLandings.entrySet().iterator();iterator.hasNext();){
+                Map.Entry<BlockPlan,Long> entry=iterator.next();
+                BlockPlan plan=entry.getKey();
+                long target=entry.getValue();
+                long destination=stackedTarget(target);
+                long column=BlockPos.toPos(BlockPos.getX(target),0,BlockPos.getZ(target));
+                if(blockedColumns.contains(column)||blocksNaturalFlight(destination)){
+                    blockedColumns.add(column);
+                    continue;
+                }
+                if(!plan.landingFrameComplete&&(plan.landingVisual!=null||world.call(destination,() -> replaceable(destination)))){
+                    blockedColumns.add(column);
+                    if(plan.landingVisual==null)showLanding(plan,destination);
+                    continue;
+                }
+                iterator.remove();
+                try{land(plan,target,false);}
+                finally{
+                    replant.release(plan.node.pos);
+                    if(plan.landingVisual!=null)plan.landingVisual.remove();
+                }
+            }
+            if(!pendingLandings.isEmpty()&&!landingCheckScheduled){
+                landingCheckScheduled=true;
+                world.schedule(origin,1,() -> {landingCheckScheduled=false;settleLandings();});
+            }
         }
-        private void settleNatural(List<Map.Entry<BlockPlan,Long>> landings,int index,Set<Long> placed){
-            if(index>=landings.size())return;
-            Map.Entry<BlockPlan,Long> entry=landings.get(index);
-            long target=entry.getValue();
-            while(placed.contains(target)&&BlockPos.getY(target)+1<world.maxHeight())
-                target=BlockPos.toPos(BlockPos.getX(target),BlockPos.getY(target)+1,BlockPos.getZ(target));
-            final long destination=target;
-            // Entity landings can belong to different regions after the tree starts falling.
-            // Preserve placement order and collision handling while handing each destination off.
-            world.execute(destination,() -> {
-                if(replaceable(destination)){
-                    place(destination,rotated(entry.getKey(),destination));placed.add(destination);
-                    context.decision(DebugLevel.USER,destination,OverlayMark.LANDING,"Natural falling block placed");
-                }else replant.deliver(destination,entry.getKey().drops,Boolean.TRUE.equals(resultConfig.drop_to_inventory));
-                replant.release(entry.getKey().node.pos);
-                entry.getKey().handle.remove();
-                settleNatural(landings,index+1,placed);
+        private void showLanding(BlockPlan plan,long destination){
+            // Give the client a short final descent before swapping the visual for the block.
+            plan.landingVisual=world.spawnFallingBlock(destination,BlockPos.getY(destination)+.25,
+                    rotated(plan,destination),new FallVector(0,-.08,0),(p,d) -> {},p -> {});
+            world.schedule(destination,2,() -> {
+                plan.landingFrameComplete=true;
+                settleLandings();
             });
         }
         private synchronized void finish(BlockPlan plan,long target,boolean failed,float distance){
             if(plan.done)return;
             plan.done=true;
+            naturalFlights.remove(plan);
             context.decision(DebugLevel.DETAIL,target,OverlayMark.LANDING,"Landing from "+DebuggerContext.position(plan.node.pos)+", failed="+failed+", distance="+distance+", mode="+plan.landing);
-            if(!(plan.natural&&plan.entity&&plan.landing==Landing.PLACE))replant.release(plan.node.pos);
+            boolean holdThroughPlacement=!failed&&!creative&&plan.natural&&plan.entity&&plan.landing==Landing.PLACE;
+            if(!holdThroughPlacement)replant.release(plan.node.pos);
             if(plan.handle!=null){
                 float amount=Math.max(0,FallPhysics.value(plan.behavior.fall_damage_amount));
                 float maximum=plan.behavior.fall_damage_maximum==null?40:Math.max(0,plan.behavior.fall_damage_maximum);
                 float damage=Math.min(maximum,(float)Math.max(0,Math.ceil(distance-1))*amount);
                 if(!failed&&damage>0){context.info("Fall damage="+damage+", maximum="+maximum);plan.handle.damageOverlappingEntities(damage);}
             }
-            if(plan.natural&&plan.entity&&plan.landing==Landing.PLACE){
-                naturalEntities--;
-                if(!failed&&!creative){
-                    // Vanilla discards the impacting entity even when placement is cancelled.
-                    // Replace it in the same tick with a gravity-free visual until the batch places.
-                    plan.handle.remove();
-                    plan.handle=world.spawnFallingBlock(target,plan.data,new FallVector(0,0,0),(p,d) -> {},p -> {});
-                    plan.handle.hold(new FallVector(BlockPos.getX(target)+.5,BlockPos.getY(target),BlockPos.getZ(target)+.5));
-                    naturalLandings.put(plan,target);
-                    watchLanding(plan);
-                }else{
-                    if(plan.handle!=null)plan.handle.remove();
-                    replant.release(plan.node.pos);
-                    if(!creative)replant.deliver(target,plan.drops,Boolean.TRUE.equals(resultConfig.drop_to_inventory));
-                }
-                settleNatural();
-                return;
-            }
             if(plan.entity&&creative){
                 if(plan.handle!=null)plan.handle.remove();
                 return; // V1's entity falls disappear in creative mode.
             }
+            if(holdThroughPlacement){
+                plan.handle.remove();
+                pendingLandings.put(plan,target);
+                settleLandings();
+            }else{
+                land(plan,target,failed);
+                if(plan.handle!=null)plan.handle.remove();
+                if(!pendingLandings.isEmpty())settleLandings();
+            }
+        }
+        private void land(BlockPlan plan,long target,boolean failed){
             if(!failed&&plan.landing==Landing.PLACE&&tryPlace(plan,target)){
                 context.decision(DebugLevel.USER,target,OverlayMark.LANDING,"Landed "+plan.node.type);
             }else{
@@ -365,7 +393,6 @@ public class TreeFellerBreaking{
                 replant.deliver(target,plan.drops,inventory);
                 context.decision(DebugLevel.USER,target,OverlayMark.DROP,"Delivered landing drops for "+plan.node.type+"; inventory="+inventory+", stacks="+plan.drops.size());
             }
-            if(plan.handle!=null)plan.handle.remove();
         }
     }
     private static final class BlockPlan{
@@ -378,6 +405,9 @@ public class TreeFellerBreaking{
         final FallVector velocity;
         final List<IItemConnector> drops;
         volatile FallingBlockHandle handle;
+        FallingBlockHandle landingVisual;
+        boolean landingFrameComplete;
+        FallVector flightPosition;
         double peak;
         volatile boolean done,held;
         BlockPlan(TreeNode node,BlockSnapshot data,IBlockDefinition conversion,FellBehavior behavior,boolean natural,boolean entity,Landing landing,FallVector velocity,List<IItemConnector> drops){
