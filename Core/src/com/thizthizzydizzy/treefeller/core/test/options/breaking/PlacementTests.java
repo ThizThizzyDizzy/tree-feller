@@ -25,8 +25,32 @@ public final class PlacementTests{
         rotate.register(platform);
         BreakingTestSuite override=new BreakingTestSuite("result.overrideable-blocks");
         override.cutRoot=true;
-        for(boolean allowed : new boolean[]{false,true})override.add(allowed?"allowed":"forbidden","global.breaking.trunk-behavior.natural = true\nglobal.result.overrideable-blocks = "+(allowed?"[glass]":"[]")+"\n",
+        String natural="global.breaking.trunk-behavior.natural = true\n";
+        if(platform.supportsMaterial("tall_grass")){
+            override.add("default-tall-grass-and-glass",natural,(c,h,f) -> TestArena.onServer(c,() -> {
+                int y=override.arena.floorY+1;
+                override.arena.world.setBlock(f.x+3,y,f.z,"minecraft:tall_grass[half=lower]",null,-1);
+                override.arena.world.setBlock(f.x+3,y+1,f.z,"minecraft:tall_grass[half=upper]",null,-1);
+                for(int dy=0;dy<10;dy++)override.arena.world.setBlock(f.x+4,y+dy,f.z,"glass",null,-1);
+                return null;
+            }),(c,h,f) -> TestArena.onServer(c,() -> {
+                int y=override.arena.floorY+1;
+                override.check(override.arena.world.blockState(f.x+3,y,f.z).contains("half=lower")
+                        &&override.arena.world.blockState(f.x+3,y+1,f.z).contains("half=upper"),"Both tall grass halves present before felling");
+                return null;
+            }),(c,h,f) -> TestArena.onServer(c,() -> {
+                int y=override.arena.floorY+1;
+                override.check(override.arena.world.isMaterial(f.x+3,y,f.z,"spruce_log"),"Log replaces tall grass at ground level");
+                override.check(override.arena.world.isMaterial(f.x+3,y+1,f.z,"spruce_log"),"Next log occupies the upper half");
+                override.equal(10,override.blocks(f,"glass"),"Glass wall is preserved");
+                override.check(override.arena.world.isMaterial(f.x+7,y,f.z,"air"),"Glass stops the natural fall");
+                override.equal(8,override.blocks(f,"spruce_log"),"All logs placed");
+                return null;
+            }));
+        }
+        for(boolean allowed : new boolean[]{false,true})override.add(allowed?"allowed":"forbidden",natural+"global.result.overrideable-blocks = "+(allowed?"[glass]":"[]")+"\n",
                 (c,h,f) -> TestArena.onServer(c,() -> {for(int y=1;y<=10;y++)override.arena.world.setBlock(f.x+3,override.arena.floorY+y,f.z,"glass",null,-1);return null;}),
+                (c,h,f) -> {},
                 (c,h,f) -> {c.waitTicks(2);TestArena.onServer(c,() -> {
                     override.check(override.arena.world.isMaterial(f.x+7,override.arena.floorY+1,f.z,"spruce_log")==allowed,"Natural ray honors obstacle allow/refuse");
                     override.check(override.arena.world.isMaterial(f.x+3,override.arena.floorY+1,f.z,"glass")!=allowed,"Allowed obstruction replaced; forbidden obstruction remains");

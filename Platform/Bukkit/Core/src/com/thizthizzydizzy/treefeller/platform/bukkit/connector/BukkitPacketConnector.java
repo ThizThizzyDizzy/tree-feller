@@ -4,6 +4,8 @@ import org.bukkit.entity.Player;
 /** Typed access to a version's connection and outgoing packets. */
 public interface BukkitPacketConnector {
     void actionbar(Player player, String text);
-    Channel channel(Player player);
-    void observe(Object packet, BukkitPacketObserver observer);
+    default Channel channel(Player player) {
+        throw new UnsupportedOperationException("Packet capture requires Minecraft 1.13 or newer");
+    }
+    default void observe(Object packet, BukkitPacketObserver observer) {}
 }

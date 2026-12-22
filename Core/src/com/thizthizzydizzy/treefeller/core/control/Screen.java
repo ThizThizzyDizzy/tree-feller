@@ -8,9 +8,12 @@ public final class Screen{
     public final String title;
     public final int size;
     public final List<Entry> entries;
-    public Screen(String title, int size, List<Entry> entries){
+    /** Invoked after the player dismisses a submenu. Null for the root screen. */
+    public final Runnable onClose;
+    public Screen(String title, int size, List<Entry> entries, Runnable onClose){
         if(size<9||size>54||size%9!=0)throw new IllegalArgumentException("Invalid screen size: "+size);
         this.title = title;
+        this.onClose = onClose;
         this.size = size;
         this.entries = Collections.unmodifiableList(new ArrayList<>(entries));
     }

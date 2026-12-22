@@ -99,7 +99,7 @@ public class BukkitWorldConnector implements IWorldConnector{
     }
     @Override
     public void removeBlock(long pos){
-        block(pos).setType(Material.AIR, true);
+        BukkitConnector.blockData.removeBlock(block(pos));
     }
     @Override
     public void setBlock(long pos, IBlockDefinition definition){

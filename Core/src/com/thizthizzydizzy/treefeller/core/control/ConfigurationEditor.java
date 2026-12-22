@@ -4,6 +4,7 @@ import com.thizthizzydizzy.treefeller.core.config.ConfigComment;
 import com.thizthizzydizzy.treefeller.core.config.ConfigReader;
 import com.thizthizzydizzy.treefeller.core.config.ConfigWriter;
 import com.thizthizzydizzy.treefeller.core.config.ISpecialConfigObject;
+import com.thizthizzydizzy.treefeller.core.config.structure.BukkitConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.ToolConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.TreeFellerConfiguration;
@@ -11,9 +12,14 @@ import com.thizthizzydizzy.treefeller.core.config.structure.general.DualList;
 import com.thizthizzydizzy.treefeller.core.config.structure.general.IntegerRange;
 import com.thizthizzydizzy.treefeller.core.config.structure.general.Range;
 import com.thizthizzydizzy.treefeller.core.config.structure.message.SingleMessageConfiguration;
+import com.thizthizzydizzy.treefeller.core.config.structure.section.detection.DecorationConfiguration;
 import com.thizthizzydizzy.treefeller.core.config.structure.section.result.EffectConfiguration;
+import com.thizthizzydizzy.treefeller.core.config.structure.special.BlockDefinition;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IBlockDefinition;
 import com.thizthizzydizzy.treefeller.core.config.structure.special.IItemDefinition;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
+import com.thizthizzydizzy.treefeller.core.message.TreeFellerMessages;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.Config;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigFactory;
 import com.thizthizzydizzy.treefeller.lib.com.typesafe.config.ConfigList;
@@ -61,15 +67,22 @@ public final class ConfigurationEditor{
         TreeFellerConfiguration config = TreeFellerCore.config;
         List<Screen.Entry> entries = new ArrayList<>();
         int size = 54;
+        boolean unsaved = TreeFellerControls.hasUnsavedEdits();
         for(int i = 0; i<size; i++){
             String additional = "";
             if(i<size-18)additional = " below";
             if(i>=size-9)additional = " above";
-            entries.add(Screen.Entry.label(i, "red_stained_glass_pane", "§4WARNING", Arrays.asList(
+            List<String> lore = new ArrayList<>(Arrays.asList(
                 "§fAll changes made are applied immediately!",
                 "§fTo revert changes, run /treefeller reload",
                 "§fTo save changes, click the save button"+additional
-            )));
+            ));
+            if(unsaved){
+                lore.add("");
+                lore.add("§cYou have unsaved changes.");
+                lore.add("§cThey will be lost on reload or server restart.");
+            }
+            entries.add(Screen.Entry.label(i, "red_stained_glass_pane", "§4WARNING", lore));
         }
         int toolCount = config.tools==null?0:config.tools.length;
         int treeCount = config.trees==null?0:config.trees.length;
@@ -88,9 +101,14 @@ public final class ConfigurationEditor{
         setSlot(entries, new Screen.Entry(22, "comparator", 1, "§fDebug",
             Arrays.asList("§7Debug logging, world overlay,", "§7and step-through settings"),
             () -> browse(Collections.singletonList("debug"), 0)));
-        setSlot(entries, new Screen.Entry(24, "anvil", 1, "§fBukkit",
-            Arrays.asList("§7Bukkit event and plugin", "§7compatibility settings"),
-            () -> browse(Collections.singletonList("bukkit"), 0)));
+        if(TreeFellerCore.connector.supportsBukkitConfiguration()){
+            setSlot(entries, new Screen.Entry(24, "anvil", 1, "§fBukkit",
+                Arrays.asList("§7Bukkit event and plugin", "§7compatibility settings"),
+                () -> browse(Collections.singletonList("bukkit"), 0)));
+        }else{
+            setSlot(entries, new Screen.Entry(24, "anvil", 1, "§fCompatibility",
+                Collections.singletonList("§70 compatibilities"), this::showEmptyCompatibility));
+        }
         setSlot(entries, new Screen.Entry(size-14, "green_concrete", 1, "§aSave Configuration",
             Arrays.asList("§7Click to save changes.", "§7This will overwrite config.conf!"),
             click -> {
@@ -99,7 +117,12 @@ public final class ConfigurationEditor{
                     showMain();
                 }
             }));
-        present(new Screen("TreeFeller Configuration", size, entries));
+        present("TreeFeller Configuration", size, entries, Collections.emptyList());
+    }
+    private void showEmptyCompatibility(){
+        Screen.Entry back = new Screen.Entry(53, "barrier", 1, "§fBack",
+            Collections.singletonList("§7Return to previous menu"), this::showMain);
+        present(new Screen("Compatibility Configuration", 54, Collections.singletonList(back)));
     }
     private void browse(List<Object> path, int page){
         if(!TreeFellerControls.permitted(source, "config"))return;
@@ -146,6 +169,7 @@ public final class ConfigurationEditor{
     }
     private void showObjectBrowser(List<Object> path, PathInfo info, int page){
         Object model = modelAt(path);
+        boolean messageOptions = "messages".equals(path.get(0));
         List<Field> fields = instanceFields(info.rawType);
         int totalPages = Math.max(1, (fields.size()+PAGE_SIZE-1)/PAGE_SIZE);
         int currentPage = Math.max(0, Math.min(page, totalPages-1));
@@ -162,11 +186,11 @@ public final class ConfigurationEditor{
             boolean glint = isBoolean(childInfo.rawType)&&Boolean.TRUE.equals(fieldVal);
             String displayName = "§f"+friendlyName(field.getName());
             List<String> lore = new ArrayList<>();
-            lore.add(valueSummary(fieldVal, childInfo));
+            lore.add(valueSummary(fieldVal, childInfo, messageOptions));
             addCommentLore(lore, field);
             entries.add(new Screen.Entry(i-start, icon, count, glint, displayName, lore, () -> browse(next, 0)));
         }
-        addPaginationAndBack(entries, path, currentPage, totalPages, p -> browse(path, p));
+        addPagination(entries, currentPage, totalPages, p -> browse(path, p));
         if(path.size()>1&&path.get(path.size()-1) instanceof Integer){
             int index = (Integer)path.get(path.size()-1);
             List<Object> parent = parent(path);
@@ -189,7 +213,7 @@ public final class ConfigurationEditor{
                 Collections.singletonList("§7Clear overrides and inherit defaults"),
                 () -> reset(path)));
         }
-        present(new Screen(screenTitle(path), 54, entries));
+        present(screenTitle(path), 54, entries, path);
     }
     private void showListBrowser(List<Object> path, PathInfo info, int page){
         Object model = modelAt(path);
@@ -234,8 +258,8 @@ public final class ConfigurationEditor{
                 Collections.singletonList("§7Clear list and inherit default"),
                 () -> reset(path)));
         }
-        addPaginationAndBack(entries, path, currentPage, totalPages, p -> browse(path, p));
-        present(new Screen(screenTitle(path), 54, entries));
+        addPagination(entries, currentPage, totalPages, p -> browse(path, p));
+        present(screenTitle(path), 54, entries, path);
     }
     private void showMapBrowser(List<Object> path, PathInfo info, int page){
         Object model = modelAt(path);
@@ -269,8 +293,8 @@ public final class ConfigurationEditor{
                 Collections.singletonList("§7Clear map and inherit default"),
                 () -> reset(path)));
         }
-        addPaginationAndBack(entries, path, currentPage, totalPages, p -> browse(path, p));
-        present(new Screen(screenTitle(path), 54, entries));
+        addPagination(entries, currentPage, totalPages, p -> browse(path, p));
+        present(screenTitle(path), 54, entries, path);
     }
     private void showBooleanEditor(List<Object> path, PathInfo info){
         Boolean current = (Boolean)modelAt(path);
@@ -289,10 +313,7 @@ public final class ConfigurationEditor{
         entries.add(new Screen.Entry(6, "green_concrete", 1, "§aSet to TRUE",
             Collections.singletonList("§7Enable this option"),
             () -> {applyValue(path, ConfigValueFactory.fromAnyRef(true), false); browse(path, 0);}));
-        entries.add(new Screen.Entry(8, "barrier", 1, "§fBack",
-            Collections.singletonList("§7Return to previous menu"),
-            () -> browse(parent(path), 0)));
-        present(new Screen(modifyTitle(path), 9, entries));
+        present(modifyTitle(path), 9, entries, path);
     }
     private void showIntegerEditor(List<Object> path, PathInfo info){
         Number current = (Number)modelAt(path);
@@ -324,10 +345,7 @@ public final class ConfigurationEditor{
         entries.add(new Screen.Entry(6, "green_concrete", 1, "§a+10",
             Collections.singletonList("§7Set to "+(base+10)),
             () -> {applyValue(path, ConfigValueFactory.fromAnyRef(base+10), false); browse(path, 0);}));
-        entries.add(new Screen.Entry(8, "barrier", 1, "§fBack",
-            Collections.singletonList("§7Return to previous menu"),
-            () -> browse(parent(path), 0)));
-        present(new Screen(modifyTitle(path), 9, entries));
+        present(modifyTitle(path), 9, entries, path);
     }
     private void showFloatEditor(List<Object> path, PathInfo info){
         Number current = (Number)modelAt(path);
@@ -359,10 +377,7 @@ public final class ConfigurationEditor{
         entries.add(new Screen.Entry(6, "green_concrete", 1, "§a+1.0",
             Collections.singletonList("§7Set to "+formatFloat(roundFloat(base+1f))),
             () -> {applyValue(path, ConfigValueFactory.fromAnyRef(roundFloat(base+1f)), false); browse(path, 0);}));
-        entries.add(new Screen.Entry(8, "barrier", 1, "§fBack",
-            Collections.singletonList("§7Return to previous menu"),
-            () -> browse(parent(path), 0)));
-        present(new Screen(modifyTitle(path), 9, entries));
+        present(modifyTitle(path), 9, entries, path);
     }
     private void showEnumEditor(List<Object> path, PathInfo info){
         Object current = modelAt(path);
@@ -386,10 +401,7 @@ public final class ConfigurationEditor{
                 Collections.singletonList("§7Inherit from default/global"),
                 () -> {resetValueOnly(path); browse(path, 0);}));
         }
-        entries.add(new Screen.Entry(size-1, "barrier", 1, "§fBack",
-            Collections.singletonList("§7Return to previous menu"),
-            () -> browse(parent(path), 0)));
-        present(new Screen(modifyTitle(path), size, entries));
+        present(modifyTitle(path), size, entries, path);
     }
     private void showTextEditor(List<Object> path, PathInfo info){
         Object current = modelAt(path);
@@ -406,12 +418,9 @@ public final class ConfigurationEditor{
                 Collections.singletonList("§7Remove value (set to null)"),
                 () -> {resetValueOnly(path); browse(path, 0);}));
         }
-        entries.add(new Screen.Entry(8, "barrier", 1, "§fBack",
-            Collections.singletonList("§7Return to previous menu"),
-            () -> browse(parent(path), 0)));
-        present(new Screen(modifyTitle(path), 9, entries));
+        present(modifyTitle(path), 9, entries, path);
     }
-    private void addPaginationAndBack(List<Screen.Entry> entries, List<Object> path, int page, int totalPages, java.util.function.IntConsumer openPage){
+    private void addPagination(List<Screen.Entry> entries, int page, int totalPages, java.util.function.IntConsumer openPage){
         if(page>0){
             entries.add(new Screen.Entry(45, "paper", 1, "§fPrevious Page",
                 Collections.singletonList("§7Page "+page+" / "+totalPages),
@@ -422,9 +431,6 @@ public final class ConfigurationEditor{
                 Collections.singletonList("§7Page "+(page+2)+" / "+totalPages),
                 () -> openPage.accept(page+1)));
         }
-        entries.add(new Screen.Entry(53, "barrier", 1, "§fBack",
-            Collections.singletonList("§7Return to previous menu"),
-            () -> browse(parent(path), 0)));
     }
     private void promptInput(List<Object> path, PathInfo info, boolean append){
         Object current = modelAt(path);
@@ -481,10 +487,10 @@ public final class ConfigurationEditor{
         if(!parsed.root().containsKey("value")||parsed.root().size()!=1)throw new IllegalArgumentException("Enter exactly one value");
         return parsed.root().get("value");
     }
-    private void present(Screen screen){
+    private void present(String title, int size, List<Screen.Entry> entries, List<Object> path){
         TreeFellerConfiguration shown = TreeFellerCore.config;
-        List<Screen.Entry> guarded = new ArrayList<>(screen.entries.size());
-        for(Screen.Entry entry : screen.entries){
+        List<Screen.Entry> guarded = new ArrayList<>(entries.size());
+        for(Screen.Entry entry : entries){
             if(entry.onClick==null){
                 guarded.add(entry);
             }else{
@@ -499,7 +505,13 @@ public final class ConfigurationEditor{
                 }));
             }
         }
-        source.show(new Screen(screen.title, screen.size, guarded));
+        Runnable back = null;
+        if(!path.isEmpty()){
+            back = () -> browse(parent(path), 0);
+            guarded.add(new Screen.Entry(size-1, "barrier", 1, "§fBack",
+                Collections.singletonList("§7Return to previous menu"), back));
+        }
+        source.show(new Screen(title, size, guarded, back));
     }
     private ConfigObject root(){
         return ConfigFactory.parseString(ConfigWriter.writeToString(TreeFellerCore.config)).resolve().root();
@@ -565,8 +577,7 @@ public final class ConfigurationEditor{
         commit(replace(root(), path, 0, value, append, false));
     }
     private void commit(ConfigValue candidate){
-        TreeFellerCore.config = ConfigReader.readFromString(candidate.render());
-        source.sendMessage("Configuration updated. Save to keep changes; reload to discard them.");
+        TreeFellerControls.applyEdit(ConfigReader.readFromString(candidate.render()));
     }
     private Object modelAt(List<Object> path){
         Object value = TreeFellerCore.config;
@@ -679,7 +690,9 @@ public final class ConfigurationEditor{
     private static List<Field> instanceFields(Class<?> type){
         List<Field> result = new ArrayList<>();
         for(Field field : type.getFields()){
-            if(!Modifier.isStatic(field.getModifiers()))result.add(field);
+            if(Modifier.isStatic(field.getModifiers()))continue;
+            if(field.getType()==BukkitConfiguration.class&&!TreeFellerCore.connector.supportsBukkitConfiguration())continue;
+            result.add(field);
         }
         return result;
     }
@@ -942,6 +955,9 @@ public final class ConfigurationEditor{
         if(elem instanceof ToolConfiguration){
             return itemDefinitionIcon(((ToolConfiguration)elem).item, "iron_axe");
         }
+        if(elem instanceof DecorationConfiguration){
+            return decorationIcon(((DecorationConfiguration)elem).blocks);
+        }
         if(elem instanceof EffectConfiguration){
             EffectConfiguration fx = (EffectConfiguration)elem;
             if(fx.type!=null){
@@ -960,6 +976,16 @@ public final class ConfigurationEditor{
         if(listName.equals("trees"))return "oak_log";
         if(listName.equals("tools"))return "iron_axe";
         if(listName.equals("effects"))return "potion";
+        return "paper";
+    }
+    private static String decorationIcon(IBlockDefinition[] blocks){
+        if(blocks!=null){
+            for(IBlockDefinition block : blocks){
+                if(!(block instanceof BlockDefinition))continue;
+                String id = Identifiers.resolve(IdentifierType.BLOCK, ((BlockDefinition)block).material);
+                if(!"minecraft:air".equals(id)&&Identifiers.nativeValue(IdentifierType.ITEM, id)!=null)return id;
+            }
+        }
         return "paper";
     }
     private static String firstBlockIcon(Object array, String fallback){
@@ -1021,12 +1047,12 @@ public final class ConfigurationEditor{
             lore.add("§8Shift-right click to remove");
             return lore;
         }
-        lore.add("§7"+countSetFields(elem)+" options set");
+        lore.add("§7"+countSetFields(elem, false)+" options set");
         lore.add("§8Left click to edit");
         lore.add("§8Shift-left / Shift-right to reorder");
         return lore;
     }
-    private static String valueSummary(Object value, PathInfo info){
+    private static String valueSummary(Object value, PathInfo info, boolean messageOptions){
         if(value==null)return "§8Inherited (not set)";
         if(value instanceof Boolean)return ((Boolean)value)?"§aTrue":"§cFalse";
         if(value instanceof Float||value instanceof Double)return "§7"+formatFloat(((Number)value).floatValue());
@@ -1073,14 +1099,15 @@ public final class ConfigurationEditor{
             return len==0?"§7Empty":"§7"+len+(len==1?" entry":" entries");
         }
         int total = instanceFields(info.rawType).size();
-        int set = countSetFields(value);
+        int set = countSetFields(value, messageOptions);
         return "§7"+set+" / "+total+" options set";
     }
-    private static int countSetFields(Object value){
+    private static int countSetFields(Object value, boolean messageOptions){
         if(value==null)return 0;
         int set = 0;
         for(Field field : instanceFields(value.getClass())){
-            if(readField(value, field)!=null)set++;
+            Object fieldValue = readField(value, field);
+            if(messageOptions?TreeFellerMessages.hasConfiguredText(fieldValue):fieldValue!=null)set++;
         }
         return set;
     }

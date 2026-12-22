@@ -49,8 +49,9 @@ public interface IntermediaryPlayerOps{
     boolean isOperator(MinecraftServer server, class_3222 player);
     class_3218 playerWorld(class_3222 player);
     void sendBlockChange(class_3222 player, class_2338 pos, class_2680 state);
-    void openControlMenu(class_3222 player, Screen screen, class_1277 container, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose);
+    void openControlMenu(class_3222 player, Screen screen, class_1277 container, class_1277 previous, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose);
     void closeScreen(class_3222 player);
+    boolean isViewingInventory(class_3222 player);
     Channel channel(class_3222 player);
     void observePacket(Object packet, PacketSink sink);
     void setMayFly(class_3222 player, boolean mayFly, boolean flying);

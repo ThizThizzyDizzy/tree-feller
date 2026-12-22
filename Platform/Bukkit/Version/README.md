@@ -4,11 +4,17 @@ Core owns typed NBT matching, list subset matching, recursive merging, and prote
 
 The builder compiles Bukkit Core, then the version projects, then the small direct-construction bootstrap in Core. This order lets the connector interfaces live in Core without a separate API project. Native connector compilation failures stop the build. All connector bytecode targets Java 8 so the selector can load on older servers; building the complete set requires a current JDK capable of reading the newest server classes (JDK 25 or newer).
 
-Like the existing Bukkit libraries, server jars and their dependencies are local build inputs and are excluded from Git. Place them under `Libraries/Bukkit/<connector suffix>/`. The two existing baselines retain their `Libraries/Bukkit/1.8` and `Libraries/Bukkit/1.13` locations.
+Like the existing Bukkit libraries, server jars and their dependencies are local build inputs and are excluded from Git. Place them under `Libraries/Bukkit/<connector suffix>/`. The two existing baselines retain their `Libraries/Bukkit/1.8` and `Libraries/Bukkit/1.13` locations. For the Paper releases listed below, run the corresponding Paperclip jar with Java 8 and `-Dpaperclip.patchonly=true`, then copy `cache/patched_<Minecraft version>.jar` into the matching connector directory.
 
 | Connector suffix | Compile server |
 | --- | --- |
+| 1_7_r4 | Paper 1.7.10 |
 | 1_8 | 1.8 |
+| 1_8_r3 | Paper 1.8.8 |
+| 1_9_r2 | Paper 1.9.4 |
+| 1_10_r1 | Paper 1.10.2 |
+| 1_11_r1 | Paper 1.11.2 |
+| 1_12_r1 | Paper 1.12.2 |
 | 1_13 | 1.13 |
 | 1_13_2 | 1.13.2 |
 | 1_16_1 | 1.16.1 |

@@ -98,11 +98,14 @@ final class FabricControlsV26{
                     container.setItem(entry.slot, icon);
                 }
                 inventories.put(player.getUUID(), container);
+                // Keep the client in its current screen until the open packet replaces it.
+                if(player.containerMenu instanceof ControlMenu)player.doCloseContainer();
                 player.openMenu(new SimpleMenuProvider((syncId, inv, p) -> new ControlMenu(syncId, inv, container, player, screen), Component.literal(screen.title)));
             }
             @Override public void requestText(String title, String initialValue, Consumer<String> submit, Runnable cancel){
                 ServerPlayer player = source.getPlayer();
                 if(player==null)return;
+                forget(player.getUUID());
                 player.closeContainer();
                 inputs.put(player.getUUID(), text -> {
                     if(text.equalsIgnoreCase("cancel"))cancel.run();
@@ -195,7 +198,17 @@ final class FabricControlsV26{
         @Override public ItemStack quickMoveStack(Player player, int index){return ItemStack.EMPTY;}
         @Override public void removed(Player player){
             super.removed(player);
-            if(inventories.remove(owner.getUUID(), container))screens.remove(owner.getUUID());
+            UUID id = owner.getUUID();
+            if(!inventories.remove(id, container))return;
+            screens.remove(id);
+            if(screen.onClose!=null){
+                backend.connector.schedule(1, () -> {
+                    if(backend.server.getPlayerList().getPlayer(id)==owner
+                            &&owner.containerMenu==owner.inventoryMenu&&!inputs.containsKey(id)){
+                        screen.onClose.run();
+                    }
+                });
+            }
         }
     }
 }

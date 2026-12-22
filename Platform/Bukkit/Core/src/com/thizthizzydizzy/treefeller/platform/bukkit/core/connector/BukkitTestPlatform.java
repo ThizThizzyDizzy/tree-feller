@@ -47,6 +47,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType.SlotType;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.permissions.PermissionAttachment;
@@ -88,7 +89,9 @@ public class BukkitTestPlatform implements ITestPlatform{
     }
     @Override public List<ControlSlot> controlSlots(String name){
         List<ControlSlot> slots = new ArrayList<>();
-        ItemStack[] contents = player(name).getOpenInventory().getTopInventory().getContents();
+        Inventory top = player(name).getOpenInventory().getTopInventory();
+        if(!BukkitControlAudience.isControlInventory(top))return slots;
+        ItemStack[] contents = top.getContents();
         for(int i = 0; i<contents.length; i++){
             ItemStack item = contents[i];
             if(item==null||item.getType()==Material.AIR){

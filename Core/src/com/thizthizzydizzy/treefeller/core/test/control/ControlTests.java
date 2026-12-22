@@ -6,6 +6,8 @@ import com.thizthizzydizzy.treefeller.core.config.structure.TreeFellerConfigurat
 import com.thizthizzydizzy.treefeller.core.connector.player.IPlayerConnector;
 import com.thizthizzydizzy.treefeller.core.control.*;
 import com.thizthizzydizzy.treefeller.core.debug.DebugLevel;
+import com.thizthizzydizzy.treefeller.core.identifier.IdentifierType;
+import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.core.player.PlayerSettings;
 import com.thizthizzydizzy.treefeller.core.test.*;
 import java.io.IOException;
@@ -89,7 +91,34 @@ public final class ControlTests{
         commands.register(hooks);
         OptionTestSuite editor=new OptionTestSuite("controls.config").lifecycle(this::setup,this::finish,(c,h) -> {check(c,() -> h.closeControl(PLAYER));cleanup(c,h);});
         editor.add("edit-save-reload",BASE,(c,h) -> configuration(c,h));
+        editor.add("message-option-counts",BASE,ControlTests::messageOptionCounts);
         editor.register(hooks);
+        new OptionTestSuite("controls.config.decoration-icons")
+                .lifecycle((c,h) -> {}, (c,h) -> {}, (c,h) -> check(c,() -> h.closeControl(PLAYER)))
+                .add("first-item",() -> {
+                    String snow=Identifiers.nativeValue(IdentifierType.BLOCK,"snow_layer")!=null?"snow_layer":"snow";
+                    return BASE+"global.detection.decorations=[\n"
+                            +"{blocks=["+snow+"],direction=UP},\n"
+                            +"{blocks=[vine],direction=SIDE_AND_DOWN,column=true},\n"
+                            +"{blocks=[cocoa],direction=SIDE},\n"
+                            +"{blocks=[cocoa,{material=glowstone,persistent=false},glass],direction=SIDE}\n]";
+                },ControlTests::decorationIcons)
+                .register(hooks);
+    }
+    private static void decorationIcons(TestContext c,ITestPlatform h){
+        command(c,h,"config","config | open main menu");
+        waitForSlots(c,h,54);
+        click(c,h,"Global");
+        click(c,h,"Detection");
+        click(c,h,"Decorations","decorations | expect snow, vine, paper, glowstone");
+        check(c,() -> {
+            List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+            assertSlot(slots,0,"Decoration #0","snow");
+            assertSlot(slots,1,"Decoration #1","vine");
+            assertSlot(slots,2,"Decoration #2","paper");
+            assertSlot(slots,3,"Decoration #3","glowstone");
+        });
+        c.waitTicks(30);
     }
     private static Map<String,Boolean> permissions(boolean enabled){Map<String,Boolean> values=new HashMap<>();for(String key:new String[]{"toggle","reload","debug","config"})values.put("treefeller."+key,enabled);values.put("treefeller.help",true);return values;}
     private void setup(TestContext c,ITestPlatform h){
@@ -106,6 +135,9 @@ public final class ControlTests{
     private void configuration(TestContext c,ITestPlatform h){
         Path path=TreeFellerCore.connector.configurationPath();byte[] original;
         try{original=Files.exists(path)?Files.readAllBytes(path):null;}catch(IOException ex){throw new IllegalStateException(ex);}
+        boolean bukkit=h.supports(TestFeature.BUKKIT_INTEGRATION);
+        String platformMenu=bukkit?"Bukkit":"Compatibility";
+        ITestPlatform.TestOutputRecorder capture=TestArena.onServer(c,() -> h.recordOutput(PLAYER));
         try{
             command(c,h,"config","config | open main menu");
             waitForSlots(c,h,54);
@@ -115,25 +147,42 @@ public final class ControlTests{
                 equal(54,slots.size(),"Main menu has 54 slots");
                 assertReadable(slots,"Main menu");
                 assertSlot(slots,0,"WARNING","glass_pane");
+                assertUnsavedWarning(slots,false);
                 assertSlot(slots,11,"Global","grass");
                 assertSlot(slots,13,"Tools","iron_axe");
                 assertSlot(slots,15,"Trees","sapling");
                 assertSlot(slots,20,"Messages","paper");
                 assertSlot(slots,22,"Debug","comparator");
-                assertSlot(slots,24,"Bukkit","anvil");
+                assertSlot(slots,24,platformMenu,"anvil");
                 assertSlot(slots,40,"Save Configuration","concrete","wool");
+                equal(new HashSet<>(Arrays.asList("WARNING","Global","Tools","Trees","Messages","Debug",platformMenu,"Save Configuration")),
+                    slots.stream().map(s -> s.title).collect(Collectors.toSet()),"Main menu entries for this platform");
+                if(!bukkit)equal(Collections.singletonList("0 compatibilities"),slots.get(24).lore,"Compatibility count");
                 long distinctMaterials=slots.stream().map(s -> s.material).filter(m -> !m.isEmpty()).distinct().count();
                 if(distinctMaterials<6)throw new AssertionError("Expected distinct category icons, got "+distinctMaterials+": "+slots.stream().map(s -> s.material).distinct().collect(Collectors.toList()));
+            });
+            OptionalInt mainWindow = TestArena.onServer(c,() -> h.controlWindowId(PLAYER));
+            if(mainWindow.isPresent()&&mainWindow.getAsInt()<=0)throw new AssertionError("Main menu must have a nonzero window ID");
+            clickSlot(c,h,0,"config | warning pane stays in its slot");
+            check(c,() -> {
+                equal(mainWindow,h.controlWindowId(PLAYER),"Warning click keeps the main window open");
+                assertSlot(h.controlSlots(PLAYER),0,"WARNING","glass_pane");
+                assertSlot(h.controlSlots(PLAYER),13,"Tools","iron_axe");
             });
             click(c,h,"Global");
             c.waitTicks(10);
             check(c,() -> {
                 List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+                if(mainWindow.isPresent()){
+                    int windowId = h.controlWindowId(PLAYER).getAsInt();
+                    if(windowId<=0||windowId==mainWindow.getAsInt())throw new AssertionError("Global menu must have its own window ID");
+                }
                 assertReadable(slots,"Global menu");
                 assertSlot(slots,0,"Trigger","lever");
                 assertSlot(slots,1,"Detection","compass");
                 assertSlot(slots,53,"Back",h.supportsMaterial("barrier")?"barrier":"redstone_block");
             });
+            assertMenuCloses(c,capture,0,"Main menu to Global");
             click(c,h,"Trigger");
             c.waitTicks(10);
             check(c,() -> assertReadable(h.controlSlots(PLAYER),"Trigger menu"));
@@ -145,13 +194,18 @@ public final class ControlTests{
                 assertReadable(slots,"Boolean editor");
                 assertSlot(slots,0,"True","paper");
             });
+            assertMenuCloses(c,capture,0,"Trigger to boolean editor");
             click(c,h,"Set to FALSE");
-            c.waitTicks(8);
             check(c,() -> {
                 equal(false,TreeFellerCore.config.global.trigger.default_enabled,"Boolean editor applies immediately");
                 assertSlot(h.controlSlots(PLAYER),0,"False","paper");
+                equal(false,capture.messages().stream().anyMatch(m -> m.text.startsWith("Configuration updated.")),
+                    "Editing does not send a configuration update message");
             });
-            click(c,h,"Back");
+            assertMenuCloses(c,capture,0,"Editing boolean value");
+            close(c,h,"Default Enabled | return to Trigger");
+            check(c,() -> equal(true,h.controlEntries(PLAYER).contains("Cooldown"),"Closing the value editor returns to Trigger"));
+            int closesAfterEscape=TestArena.onServer(c,() -> capture.menuCloses().orElse(0));
             click(c,h,"Cooldown");
             c.waitTicks(10);
             check(c,() -> {
@@ -164,17 +218,31 @@ public final class ControlTests{
             click(c,h,"-1");
             check(c,() -> equal(9,TreeFellerCore.config.global.trigger.cooldown,"Integer -1 button"));
             clickSlot(c,h,0,"Cooldown display | type 7");
+            assertMenuCloses(c,capture,closesAfterEscape+1,"Cooldown editor to chat input");
             submit(c,h,"7");
             check(c,() -> equal(7,TreeFellerCore.config.global.trigger.cooldown,"Numeric text edit"));
             clickSlot(c,h,0,"Cooldown display | reject invalid");
             submit(c,h,"\"invalid\"");
             check(c,() -> equal(7,TreeFellerCore.config.global.trigger.cooldown,"Invalid edit leaves configuration intact"));
             click(c,h,"Back");
-            click(c,h,"Back");
-            click(c,h,"Back");
+            close(c,h,"Trigger | return to Global");
+            check(c,() -> assertSlot(h.controlSlots(PLAYER),0,"Trigger","lever"));
+            close(c,h,"Global | return to main menu");
+            check(c,() -> assertUnsavedWarning(h.controlSlots(PLAYER),true));
+            close(c,h,"Main menu | exit configuration");
+            check(c,() -> equal(0,h.controlSlots(PLAYER).size(),"Closing the main menu exits the editor"));
+            command(c,h,"config","config | reopen with unsaved changes");
+            waitForSlots(c,h,54);
+            check(c,() -> assertUnsavedWarning(h.controlSlots(PLAYER),true));
             click(c,h,"Debug");
             c.waitTicks(6);
-            check(c,() -> assertReadable(h.controlSlots(PLAYER),"Debug menu"));
+            check(c,() -> {
+                List<ITestPlatform.ControlSlot> slots=h.controlSlots(PLAYER);
+                assertReadable(slots,"Debug menu");
+                ITestPlatform.ControlSlot overlay=slots.stream().filter(s -> s.title.equals("Block Changes")).findFirst()
+                    .orElseThrow(() -> new AssertionError("Missing Block Changes setting"));
+                equal(true,String.join(" ",overlay.lore).contains("using client-only block changes"),"Overlay tooltip describes client block changes");
+            });
             click(c,h,"Text Level");
             c.waitTicks(8);
             check(c,() -> assertReadable(h.controlSlots(PLAYER),"Enum editor"));
@@ -187,12 +255,17 @@ public final class ControlTests{
                 equal(7,ConfigReader.read(path).global.trigger.cooldown,"Saved numeric value");
                 equal(false,ConfigReader.read(path).global.trigger.default_enabled,"Saved boolean");
                 equal(DebugLevel.SUMMARY,ConfigReader.read(path).debug.text_level,"Saved enum");
-                h.closeControl(PLAYER);
+                assertUnsavedWarning(h.controlSlots(PLAYER),false);
             });
-            check(c,() -> TreeFellerCore.config.global.trigger.cooldown=99);
-            label(c,h,"reload from console | no player context required");
+            click(c,h,"Global");click(c,h,"Trigger");click(c,h,"Cooldown");click(c,h,"+10");
+            check(c,() -> equal(17,TreeFellerCore.config.global.trigger.cooldown,"Unsaved edit applies immediately"));
+            label(c,h,"reload from console | discard unsaved cooldown");
             c.executeConsole("treefeller reload");c.waitTicks(5);
             check(c,() -> equal(7,TreeFellerCore.config.global.trigger.cooldown,"Console reload applied"));
+            close(c,h,"Cooldown | return to Trigger after reload");
+            click(c,h,"Back");click(c,h,"Back");
+            check(c,() -> assertUnsavedWarning(h.controlSlots(PLAYER),false));
+            close(c,h,"Main menu | exit configuration");
             label(c,h,"toggle from console | safe player requirement");
             c.executeConsole("treefeller off");c.waitTicks(2);
             check(c,() -> TreeFellerCore.config.global.trigger.cooldown=99);
@@ -203,6 +276,22 @@ public final class ControlTests{
             check(c,() -> equal(7,TreeFellerCore.config.global.trigger.cooldown,"Failed reload preserved live value"));
             command(c,h,"config","config | tools, trees, effects, messages");
             waitForSlots(c,h,54);
+            click(c,h,platformMenu);
+            if(bukkit){
+                check(c,() -> {
+                    List<String> entries=h.controlEntries(PLAYER);
+                    equal(true,entries.contains("Send Block Break Events"),"Bukkit block break setting");
+                    equal(true,entries.contains("Compatibility"),"Bukkit compatibility settings");
+                });
+                click(c,h,"Compatibility");
+                check(c,() -> equal(true,h.controlEntries(PLAYER).contains("Worldguard"),"Bukkit integration option"));
+                click(c,h,"Back");
+            }else{
+                check(c,() -> equal(Collections.singletonList("Back"),
+                    h.controlSlots(PLAYER).stream().filter(s -> !s.material.isEmpty()).map(s -> s.title).collect(Collectors.toList()),
+                    "Compatibility menu contains only navigation"));
+            }
+            click(c,h,"Back");
             click(c,h,"Tools");
             c.waitTicks(8);
             check(c,() -> assertReadable(h.controlSlots(PLAYER),"Tools menu"));
@@ -214,6 +303,9 @@ public final class ControlTests{
                 assertReadable(slots,"Tools menu after add");
                 assertSlot(slots,toolsBefore,"Tool #"+toolsBefore,"diamond_axe");
             });
+            click(c,h,"Tool #"+toolsBefore);
+            check(c,() -> equal(bukkit,h.controlEntries(PLAYER).contains("Bukkit"),"Bukkit options in tool editor"));
+            click(c,h,"Back");
             click(c,h,"Back");
             click(c,h,"Messages");
             click(c,h,"Toggle On");
@@ -249,6 +341,9 @@ public final class ControlTests{
                 assertReadable(slots,"Trees menu after add");
                 assertSlot(slots,treesBefore,"Tree #"+treesBefore,"log");
             });
+            click(c,h,"Tree #"+treesBefore);
+            check(c,() -> equal(bukkit,h.controlEntries(PLAYER).contains("Bukkit"),"Bukkit options in tree editor"));
+            click(c,h,"Back");
             click(c,h,"Back");click(c,h,"Global");click(c,h,"Trigger");click(c,h,"Cooldown");
             clickSlot(c,h,0,"Cooldown display | pending stale edit");
             check(c,() -> {try{ConfigWriter.write(path,TreeFellerCore.config);}catch(IOException ex){throw new IllegalStateException(ex);}});
@@ -262,8 +357,44 @@ public final class ControlTests{
             finally{check(c,revoke);}
             check(c,() -> h.closeControl(PLAYER));
         }finally{
+            check(c,capture::close);
             try{if(original==null)Files.deleteIfExists(path);else Files.write(path,original);}catch(IOException ex){throw new IllegalStateException(ex);}
         }
+    }
+    private static void messageOptionCounts(TestContext c,ITestPlatform h){
+        command(c,h,"config","messages.trigger.day_time | all channels unset");
+        waitForSlots(c,h,54);
+        click(c,h,"Messages");
+        assertSummary(c,h,"Trigger","0 / 16 options set");
+        click(c,h,"Trigger");
+        assertSummary(c,h,"Day Time","0 / 6 options set");
+        click(c,h,"Day Time");
+        assertSummary(c,h,"Global","Not set");
+        click(c,h,"Min");
+        click(c,h,"Global");
+        click(c,h,"Actionbar");
+        click(c,h,"Edit Value");
+        submit(c,h,"Daytime minimum");
+        click(c,h,"Back");
+        click(c,h,"Back");
+        assertSummary(c,h,"Global","Actionbar: \"Daytime minimum\"");
+        click(c,h,"Back");
+        assertSummary(c,h,"Min","1 / 4 options set");
+        click(c,h,"Back");
+        assertSummary(c,h,"Day Time","1 / 6 options set");
+        assertSummary(c,h,"Moon Phase","0 / 6 options set");
+        click(c,h,"Back");
+        assertSummary(c,h,"Trigger","1 / 16 options set");
+    }
+    private static void assertSummary(TestContext c,ITestPlatform h,String title,String expected){
+        check(c,() -> {
+            ITestPlatform.ControlSlot slot=h.controlSlots(PLAYER).stream().filter(s -> s.title.equals(title)).findFirst()
+                    .orElseThrow(() -> new AssertionError("Missing UI entry "+title));
+            equal(expected,slot.lore.isEmpty()?null:slot.lore.get(0),title+" summary");
+        });
+    }
+    private static void assertMenuCloses(TestContext c, ITestPlatform.TestOutputRecorder capture, int expected, String context){
+        check(c,() -> capture.menuCloses().ifPresent(actual -> equal(expected,actual,context+" close packets")));
     }
     private static void assertReadable(List<ITestPlatform.ControlSlot> slots,String context){
         if(slots.isEmpty())throw new AssertionError(context+": no inventory open");
@@ -289,6 +420,17 @@ public final class ControlTests{
             throw new AssertionError("Slot "+index+" ("+expectedTitle+") unexpected material: "+slot.material+", expected one of "+Arrays.toString(allowedMaterialSubstrings));
         }
     }
+    private static void assertUnsavedWarning(List<ITestPlatform.ControlSlot> slots,boolean expected){
+        assertSlot(slots,0,"WARNING","glass_pane");
+        List<String> lore=slots.get(0).lore;
+        equal(expected,lore.contains("You have unsaved changes."),"Unsaved changes warning");
+        equal(expected,lore.contains("They will be lost on reload or server restart."),"Warning explains when changes are lost");
+    }
+    private static void close(TestContext c,ITestPlatform h,String description){
+        label(c,h,"config close | "+description);
+        check(c,() -> h.closeControl(PLAYER));
+        c.waitTicks(3);
+    }
     private static void waitForSlots(TestContext c,ITestPlatform h,int expectedSize){
         for(int i=0;i<30;i++){
             int size=TestArena.onServer(c,() -> h.controlSlots(PLAYER).size());
@@ -297,7 +439,10 @@ public final class ControlTests{
         }
     }
     private static void click(TestContext c,ITestPlatform h,String title){
-        label(c,h,"config | "+title);
+        click(c,h,title,"config | "+title);
+    }
+    private static void click(TestContext c,ITestPlatform h,String title,String description){
+        label(c,h,description);
         TestArena.onServer(c,() -> {List<String> entries=h.controlEntries(PLAYER);int slot=entries.indexOf(title);if(slot<0)throw new AssertionError("Missing UI entry "+title+": "+entries);h.clickControl(PLAYER,slot);return null;});c.waitTicks(3);
     }
     private static void clickSlot(TestContext c,ITestPlatform h,int slot,String description){

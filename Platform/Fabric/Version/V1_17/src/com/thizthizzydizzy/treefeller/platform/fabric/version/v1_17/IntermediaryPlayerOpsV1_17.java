@@ -34,7 +34,8 @@ public class IntermediaryPlayerOpsV1_17 extends IntermediaryPlayerOpsV1_16{
     }
     @Override public boolean isEntityRemoved(class_1297 entity){return entity.method_31481();}
     @Override public void removeEntity(class_1297 entity){entity.method_31472();}
-    @Override public void openControlMenu(class_3222 player, Screen screen, class_1277 container, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose){
+    @Override public void openControlMenu(class_3222 player, Screen screen, class_1277 container, class_1277 previous, BiConsumer<Integer, Screen.Click> onClick, Runnable onClose){
+        closeReplacedControlMenu(player, previous);
         player.method_17355(new class_747((syncId, inv, p) -> new ControlMenuV1_17(syncId, inv, container, screen.size, onClick, onClose), literal(screen.title)));
     }
     @Override public void observePacket(Object value, PacketSink sink){

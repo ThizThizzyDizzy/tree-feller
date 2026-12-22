@@ -6,7 +6,9 @@ local_config="$project_dir/test/mcautotester/local.env"
 if [[ -f "$local_config" ]]; then
     source "$local_config"
 fi
-if [[ -n "${TREEFELLER_FABRIC_TARGETS:-}" ]]; then
+if [[ -n "${TREEFELLER_LEGACY_PAPER_TARGETS:-}" ]]; then
+    MCAUTOTESTER_TARGETS="$TREEFELLER_LEGACY_PAPER_TARGETS"
+elif [[ -n "${TREEFELLER_FABRIC_TARGETS:-}" ]]; then
     MCAUTOTESTER_TARGETS="$TREEFELLER_FABRIC_TARGETS"
 elif [[ -n "${TREEFELLER_FORGE_TARGETS:-}" ]]; then
     MCAUTOTESTER_TARGETS="$TREEFELLER_FORGE_TARGETS"
@@ -21,6 +23,7 @@ runner_home=${MCAUTOTESTER_HOME:-"$project_dir/../MCAutoTester/dist"}
 runner_home=$(cd -- "$runner_home" && pwd)
 if (($# == 0)); then
     set -- treefeller-option-trees-defaults treefeller-option-bukkit-send-block-break-events treefeller-option-controls-commands treefeller-option-controls-config \
+        treefeller-option-controls-config-decoration-icons \
         treefeller-option-blocks-nbt treefeller-option-item-nbt treefeller-option-blocks-persistent treefeller-option-messages-chat treefeller-option-messages-actionbar \
         treefeller-option-debug-text-level \
         treefeller-option-debug-overlay-level \

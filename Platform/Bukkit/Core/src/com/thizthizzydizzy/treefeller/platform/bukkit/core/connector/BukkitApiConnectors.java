@@ -1,5 +1,8 @@
 package com.thizthizzydizzy.treefeller.platform.bukkit.core.connector;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.BukkitApiConnector;
+import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_7_r4.BukkitApiConnectorV1_7_R4;
+import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_8_r3.BukkitApiConnectorV1_8_R3;
+import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_9_r2.BukkitApiConnectorV1_9_R2;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_13.BukkitApiConnectorV1_13;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_16_1.BukkitApiConnectorV1_16_1;
 import com.thizthizzydizzy.treefeller.platform.bukkit.connector.version.v1_20_r4.BukkitApiConnectorV1_20_R4;
@@ -25,6 +28,12 @@ final class BukkitApiConnectors {
                 return new BukkitApiConnectorV1_21_R4();
             case "1_21_R7":
                 return new BukkitApiConnectorV1_21_R7();
+            case "1_7_R4":
+                return new BukkitApiConnectorV1_7_R4();
+            case "1_8_R3":
+                return new BukkitApiConnectorV1_8_R3();
+            case "1_9_R2":
+                return new BukkitApiConnectorV1_9_R2();
             case "1_8":
                 return new BukkitApiConnectorV1_8();
             case "26_R1":

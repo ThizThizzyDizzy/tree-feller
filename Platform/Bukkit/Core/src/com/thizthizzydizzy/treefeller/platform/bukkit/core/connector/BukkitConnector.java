@@ -82,17 +82,31 @@ public class BukkitConnector implements TreeFellerConnector{
                 .atVersion("1.21.5","1_21_R4").atVersion("1.21.6","1_21_R5").atVersion("1.21.9","1_21_R6")
                 .atVersion("1.21.11","1_21_R7").atVersion("26.1","26_R1").atVersion("26.3","26_R2")
                 .match(MINECRAFT_VERSION);
+        if(nativeVersion.equals("1_8")){
+            String craftPackage = Bukkit.getServer().getClass().getPackage().getName();
+            switch(craftPackage.substring(craftPackage.lastIndexOf('.')+1)){
+                case "v1_7_R4": nativeVersion = "1_7_R4"; break;
+                case "v1_8_R3": nativeVersion = "1_8_R3"; break;
+                case "v1_9_R2": nativeVersion = "1_9_R2"; break;
+                case "v1_10_R1": nativeVersion = "1_10_R1"; break;
+                case "v1_12_R1": nativeVersion = "1_12_R1"; break;
+                case "v1_11_R1": nativeVersion = "1_11_R1"; break;
+            }
+        }
         identifiers=findConnector(BukkitIdentifierConnector.class,VersionMatcher.by(VersionMatcher.VersionType.MINECRAFT).ascending("1_8")
+            .atVersion("1.7.10","1_7_R4").atVersion("1.8","1_8")
             .atVersion("1.13","1_13").atVersion("1.16","1_16_1").atVersion("1.16.4","1_16_5").atVersion("1.17","1_17_1")
             .atVersion("1.19","1_19_R1").atVersion("1.20.2","1_20_R2").atVersion("1.21.2","1_21_R2").match(MINECRAFT_VERSION));
         nbt=treefeller.createNbtConnector(nativeVersion);
         packets=treefeller.createPacketConnector(nativeVersion);
         api=treefeller.createApiConnector(VersionMatcher.by(VersionMatcher.VersionType.MINECRAFT).ascending("1_8")
+            .atVersion("1.7.10","1_7_R4").atVersion("1.8","1_8").atVersion("1.8.8","1_8_R3").atVersion("1.9","1_9_R2")
             .atVersion("1.13","1_13").atVersion("1.16","1_16_1").atVersion("1.20.5","1_20_R4")
             .atVersion("1.21.2","1_21_R2").atVersion("1.21.5","1_21_R4").atVersion("1.21.11","1_21_R7")
             .atVersion("26.1","26_R1").match(MINECRAFT_VERSION));
     }
     @Override public void registerIdentifiers(){identifiers.register();}
+    @Override public boolean supportsBukkitConfiguration(){return true;}
     @Override
     public Path configurationPath(){return new File(treefeller.getDataFolder(), "config.conf").toPath();}
     @Override
