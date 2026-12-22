@@ -133,9 +133,9 @@ public class SrgModernWorldConnector implements IWorldConnector{
         BlockState s = state(pos);
         return s.m_61138_(BlockStateProperties.f_61414_) ? s.m_61143_(BlockStateProperties.f_61414_) : -1;
     }
-    @Override public FallingBlockHandle spawnFallingBlock(long pos, BlockSnapshot data, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
+    @Override public FallingBlockHandle spawnFallingBlock(long pos,Double feetY, BlockSnapshot data, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
         BlockState s = ((SrgModernSnapshot)(data instanceof NbtBlockSnapshot ? ((NbtBlockSnapshot)data).state : data)).state;
-        SrgModernFallingBlock handle = new SrgModernFallingBlock(level, pos, s, velocity, impact, failed);
+        SrgModernFallingBlock handle = new SrgModernFallingBlock(level, pos, feetY, s, velocity, impact, failed);
         SrgModernBackend.instance.falling.put(SrgModernVersions.player.entityUuid(handle.entity), handle);
         handle.keepAlive();
         level.m_7967_(handle.entity);

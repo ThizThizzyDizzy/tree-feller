@@ -166,10 +166,10 @@ public class FabricWorldConnectorV1_7_10 implements IWorldConnector{
     }
     @Override public BlockAxis getBlockAxis(long pos){return new FabricSnapshotV1_7_10(block(pos), meta(pos)).axis();}
     @Override public int getLeafDistance(long pos){return -1;}
-    @Override public FallingBlockHandle spawnFallingBlock(long pos, BlockSnapshot data, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
+    @Override public FallingBlockHandle spawnFallingBlock(long pos,Double feetY, BlockSnapshot data, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
         FabricSnapshotV1_7_10 snap = (FabricSnapshotV1_7_10)(data instanceof NbtBlockSnapshot ? ((NbtBlockSnapshot)data).state : data);
         world.method_3688(BlockPos.getX(pos)>>4, BlockPos.getZ(pos)>>4);
-        FabricFallingBlockV1_7_10 handle = new FabricFallingBlockV1_7_10(world, pos, snap.block, snap.meta, velocity, impact, failed);
+        FabricFallingBlockV1_7_10 handle = new FabricFallingBlockV1_7_10(world, pos, feetY, snap.block, snap.meta, velocity, impact, failed);
         FabricBackendV1_7_10.instance.falling.put(handle.entity.method_6099(), handle);
         handle.keepAlive();
         if(!world.method_3686(handle.entity)){

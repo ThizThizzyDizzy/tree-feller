@@ -78,8 +78,8 @@ public class SpongeWorldConnector implements IWorldConnector{
     @Override public boolean matches(long pos,IBlockDefinition definition){SpongeBlockDefinition target=(SpongeBlockDefinition)definition;return target.matches(block(pos))&&(target.nbt==null||target.matchesNbt(SpongeNbt.INSTANCE,SpongeNbt.block(this,pos)));}
     @Override public BlockAxis getBlockAxis(long pos){return new SpongeSnapshot(block(pos)).axis();}
     @Override public int getLeafDistance(long pos){return block(pos).get(Keys.DECAY_DISTANCE).orElse(-1);}
-    @Override public FallingBlockHandle spawnFallingBlock(long pos,BlockSnapshot data,FallVector velocity,BiConsumer<Long,Float> impact,LongConsumer failed){
-        Entity entity=world.createEntity(EntityTypes.FALLING_BLOCK.get(),vector(pos));
+    @Override public FallingBlockHandle spawnFallingBlock(long pos,Double feetY,BlockSnapshot data,FallVector velocity,BiConsumer<Long,Float> impact,LongConsumer failed){
+        Entity entity=world.createEntity(EntityTypes.FALLING_BLOCK.get(),feetY==null?vector(pos):new Vector3d(BlockPos.getX(pos)+.5,feetY,BlockPos.getZ(pos)+.5));
         entity.offer(Keys.BLOCK_STATE,((SpongeSnapshot)(data instanceof NbtBlockSnapshot?((NbtBlockSnapshot)data).state:data)).state);entity.offer(Keys.CAN_DROP_AS_ITEM,false);entity.offer(Keys.CAN_HURT_ENTITIES,false);
         entity.offer(Keys.VELOCITY,new Vector3d(velocity.x,velocity.y,velocity.z));
         SpongeFallingBlock handle=new SpongeFallingBlock(entity,impact,failed);

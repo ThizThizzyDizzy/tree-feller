@@ -132,9 +132,9 @@ public class FabricWorldConnectorV26 implements IWorldConnector{
         BlockState s = state(pos);
         return s.hasProperty(BlockStateProperties.DISTANCE) ? s.getValue(BlockStateProperties.DISTANCE) : -1;
     }
-    @Override public FallingBlockHandle spawnFallingBlock(long pos, BlockSnapshot data, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
+    @Override public FallingBlockHandle spawnFallingBlock(long pos,Double feetY, BlockSnapshot data, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
         BlockState s = ((FabricSnapshotV26)(data instanceof NbtBlockSnapshot ? ((NbtBlockSnapshot)data).state : data)).state;
-        FabricFallingBlockV26 handle = new FabricFallingBlockV26(level, pos, s, velocity, impact, failed);
+        FabricFallingBlockV26 handle = new FabricFallingBlockV26(level, pos, feetY, s, velocity, impact, failed);
         FabricBackendV26.instance.falling.put(handle.entity.getUUID(), handle);
         handle.keepAlive();
         level.addFreshEntity(handle.entity);

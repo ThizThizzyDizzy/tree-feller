@@ -20,11 +20,13 @@ final class FabricFallingBlockV1_7_10 implements FallingBlockHandle{
     boolean pendingLanding;
     Runnable pendingOutcome;
     boolean held;
-    FabricFallingBlockV1_7_10(class_795 world, long pos, class_197 block, int meta, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
+    FabricFallingBlockV1_7_10(class_795 world, long pos, Double feetY, class_197 block, int meta, FallVector velocity, BiConsumer<Long, Float> impact, LongConsumer failed){
         this.world = world;
         this.impact = impact;
         this.failed = failed;
-        this.entity = new TreeFellerFallingBlock(world, BlockPos.getX(pos)+0.5, BlockPos.getY(pos)+0.5, BlockPos.getZ(pos)+0.5, block, meta, this);
+        // This version positions falling blocks at their vertical center.
+        double y = feetY==null?BlockPos.getY(pos)+0.5:feetY+0.49f;
+        this.entity = new TreeFellerFallingBlock(world, BlockPos.getX(pos)+0.5, y, BlockPos.getZ(pos)+0.5, block, meta, this);
         this.entity.field_3255 = velocity.x;
         this.entity.field_3256 = velocity.y;
         this.entity.field_3257 = velocity.z;
