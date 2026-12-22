@@ -1,5 +1,6 @@
 package com.thizthizzydizzy.treefeller.platform.forge.backend.srgmodern;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -92,6 +93,7 @@ public class SrgModernWorldOpsV1_20_2 implements SrgModernWorldOps{
         return out;
     }
     @Override public List<ItemStack> getDrops(BlockState state, ServerLevel level, BlockPos pos, BlockEntity be, ServerPlayer player, ItemStack tool){
+        if(state.m_60834_() && !tool.m_41735_(state))return Collections.emptyList();
         return Block.m_49874_(state, level, pos, be, player, tool);
     }
     @Override public int getRandomTickSpeed(ServerLevel level){

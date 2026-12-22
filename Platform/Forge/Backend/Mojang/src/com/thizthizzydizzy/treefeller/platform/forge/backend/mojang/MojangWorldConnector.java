@@ -14,6 +14,7 @@ import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.core.nbt.NbtBlockSnapshot;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.LongConsumer;
@@ -84,8 +85,9 @@ public class MojangWorldConnector implements IWorldConnector{
     @Override public Collection<IItemConnector> getDrops(long pos, IItemConnector tool, IPlayerConnector player){
         net.minecraft.core.BlockPos p = point(pos);
         BlockState s = level.getBlockState(p);
-        BlockEntity be = level.getBlockEntity(p);
         ItemStack stack = tool==null ? ItemStack.EMPTY : ((MojangItemConnector)tool).stack;
+        if(s.requiresCorrectToolForDrops() && !stack.isCorrectToolForDrops(s))return Collections.emptyList();
+        BlockEntity be = level.getBlockEntity(p);
         ServerPlayer sp = player==null ? null : ((MojangPlayerConnector)player).player;
         List<IItemConnector> result = new ArrayList<>();
         for(ItemStack drop : MojangVersions.world.getDrops(s, level, p, be, sp, stack)){

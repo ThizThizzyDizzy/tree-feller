@@ -30,7 +30,15 @@ public final class FixtureOptionTestSuite{
         fixtures.add(f);
         suite.add(name, config, (ctx, hooks) -> {
             try{
-                ctx.teleportPlayer(OptionTestSuite.PLAYER, f.x+f.cutX+.5, arena.floorY+1, f.z+f.cutZ-3.5, 0.0, 0.0);
+                int playerX = f.x+f.cutX, playerY = arena.floorY+1+f.standingHeight, playerZ = f.z+f.cutZ-4;
+                if(f.standingHeight>0)TestArena.onServer(ctx, () -> {
+                    if(arena.world.isMaterial(playerX, playerY-1, playerZ, "air")){
+                        cleanupWith(() -> arena.world.setBlock(playerX, playerY-1, playerZ, "air", null, -1));
+                        arena.world.setBlock(playerX, playerY-1, playerZ, "grass_block", null, -1);
+                    }
+                    return null;
+                });
+                ctx.teleportPlayer(OptionTestSuite.PLAYER, playerX+.5, playerY, playerZ+.5, 0.0, f.startPitch);
                 TestArena.onServer(ctx, () -> {hooks.preparePlayer(OptionTestSuite.PLAYER, true); return null;});
                 f.before.run(ctx, hooks);
                 ctx.waitTicks(5);
@@ -89,6 +97,8 @@ public final class FixtureOptionTestSuite{
         public int z(){return z;}
         public TestTrees.Tree tree=SMALL_TREE;
         public int cutX,cutY,cutZ;
+        public int standingHeight;
+        public double startPitch;
         public boolean allowed=true;
         public String description;
         public OptionTestSuite.Test before=(ctx,hooks) -> {};

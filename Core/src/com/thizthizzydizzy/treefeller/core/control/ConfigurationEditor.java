@@ -120,9 +120,7 @@ public final class ConfigurationEditor{
         present("TreeFeller Configuration", size, entries, Collections.emptyList());
     }
     private void showEmptyCompatibility(){
-        Screen.Entry back = new Screen.Entry(53, "barrier", 1, "§fBack",
-            Collections.singletonList("§7Return to previous menu"), this::showMain);
-        present(new Screen("Compatibility Configuration", 54, Collections.singletonList(back)));
+        present("Compatibility Configuration", 54, Collections.emptyList(), Collections.singletonList("bukkit"));
     }
     private void browse(List<Object> path, int page){
         if(!TreeFellerControls.permitted(source, "config"))return;

@@ -31,6 +31,7 @@ public interface IWorldConnector{
             com.thizthizzydizzy.treefeller.core.breaking.FallVector velocity,
             java.util.function.BiConsumer<Long, Float> impact, java.util.function.LongConsumer failed);
 
+    /** Player harvest drops, including the native harvest requirements for the supplied tool. */
     public Collection<IItemConnector> getDrops(long pos, IItemConnector tool, IPlayerConnector player);
     public void removeBlock(long pos);
     default boolean isUnchanged(long pos,BlockSnapshot expected){return true;}
