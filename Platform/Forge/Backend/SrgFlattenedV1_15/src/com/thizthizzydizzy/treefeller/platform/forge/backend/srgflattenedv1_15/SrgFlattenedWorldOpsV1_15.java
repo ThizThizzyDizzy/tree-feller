@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.state.BooleanProperty;
 import net.minecraft.state.IProperty;
@@ -18,6 +19,9 @@ import net.minecraft.world.server.ServerWorld;
 import net.minecraft.world.storage.WorldInfo;
 public class SrgFlattenedWorldOpsV1_15 extends SrgFlattenedWorldOpsV1_16_1{
     private static Field entitiesByIdField;
+    @Override protected boolean canHarvest(BlockState state, ItemStack tool){
+        return state.func_185904_a().func_76229_l() || tool.func_150998_b(state);
+    }
     @Override public ServerWorld overworld(MinecraftServer server){
         return server.func_71218_a(DimensionType.field_223227_a_);
     }

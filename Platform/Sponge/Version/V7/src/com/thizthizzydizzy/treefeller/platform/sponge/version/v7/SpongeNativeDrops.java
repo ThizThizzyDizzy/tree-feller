@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import org.spongepowered.api.data.key.Keys;
 import org.spongepowered.api.entity.Entity;
@@ -29,11 +30,13 @@ final class SpongeNativeDrops{
         World world=(World)connector.world;
         net.minecraft.util.math.BlockPos pos=new net.minecraft.util.math.BlockPos(BlockPos.getX(position),BlockPos.getY(position),BlockPos.getZ(position));
         IBlockState state=world.func_180495_p(pos);
+        ItemStack stack = ItemStackUtil.toNative(tool.stack);
+        if(!state.func_185904_a().func_76229_l() && !stack.func_150998_b(state))return result;
         double exhaustion=player.player.get(Keys.EXHAUSTION).orElse(0d);
         Sponge.getEventManager().registerListener(TreeFellerSponge.instance,SpawnEntityEvent.class,capture);
         TreeFellerSponge.internalChanges++;
         try(PhaseContext<?> context=PluginPhase.State.BLOCK_WORKER.createPhaseContext().source(TreeFellerSponge.instance).buildAndSwitch()){
-            state.func_177230_c().func_180657_a(world,(EntityPlayer)player.player,pos,state,world.func_175726_f(pos).func_177434_r().get(pos),ItemStackUtil.toNative(tool.stack));
+            state.func_177230_c().func_180657_a(world,(EntityPlayer)player.player,pos,state,world.func_175726_f(pos).func_177434_r().get(pos),stack);
         }finally{
             try{player.player.offer(Keys.EXHAUSTION,exhaustion);}
             finally{

@@ -1,6 +1,7 @@
 package com.thizthizzydizzy.treefeller.platform.forge.backend.srgflattened;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -111,7 +112,11 @@ public class SrgFlattenedWorldOpsV1_16 implements SrgFlattenedWorldOps{
         return out;
     }
     @Override public List<ItemStack> getDrops(BlockState state, ServerWorld level, BlockPos pos, TileEntity be, ServerPlayerEntity player, ItemStack tool){
+        if(!canHarvest(state, tool))return Collections.emptyList();
         return Block.func_220077_a(state, level, pos, be, player, tool);
+    }
+    protected boolean canHarvest(BlockState state, ItemStack tool){
+        return !state.func_235783_q_() || tool.func_150998_b(state);
     }
     @Override public int getRandomTickSpeed(ServerWorld level){
         return level.func_82736_K().func_223592_c(GameRules.field_223610_m);

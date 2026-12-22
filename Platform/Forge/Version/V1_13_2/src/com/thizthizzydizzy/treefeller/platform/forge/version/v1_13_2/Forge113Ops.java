@@ -75,6 +75,7 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.dimension.DimensionType;
 import net.minecraft.world.storage.WorldInfo;
+import net.minecraftforge.common.ForgeHooks;
 public final class Forge113Ops{
     public interface PacketSink{
         void message(MessageObservation msg);
@@ -191,6 +192,8 @@ public final class Forge113Ops{
     public static List<Entity> allEntities(WorldServer level){return new ArrayList<>(level.field_72996_f);}
     public static List<ItemStack> getDrops(IBlockState state, WorldServer level, BlockPos pos, TileEntity be, EntityPlayerMP player, ItemStack tool){
         NonNullList<ItemStack> drops = NonNullList.func_191196_a();
+        if(!state.func_185904_a().func_76229_l()
+                && !(tool.func_150998_b(state) || ForgeHooks.canToolHarvestBlock(level, pos, tool)))return drops;
         boolean silk = Forge113Nbt.INSTANCE.enchantmentLevel(level.func_73046_m(), tool, "silk_touch")>0;
         if(silk && state.func_177230_c().canSilkHarvest(state, level, pos, player)){
             drops.add(new ItemStack(state.func_177230_c()));

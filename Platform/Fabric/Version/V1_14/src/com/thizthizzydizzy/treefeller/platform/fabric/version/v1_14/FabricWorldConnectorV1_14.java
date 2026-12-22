@@ -14,6 +14,7 @@ import com.thizthizzydizzy.treefeller.core.identifier.Identifiers;
 import com.thizthizzydizzy.treefeller.core.nbt.NbtBlockSnapshot;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.LongConsumer;
@@ -80,8 +81,9 @@ public class FabricWorldConnectorV1_14 implements IWorldConnector{
     @Override public Collection<IItemConnector> getDrops(long pos, IItemConnector tool, IPlayerConnector player){
         class_2338 p = point(pos);
         class_2680 s = world.method_8320(p);
-        class_2586 be = world.method_8321(p);
         class_1799 stack = tool==null ? class_1799.field_8037 : ((FabricItemConnectorV1_14)tool).stack;
+        if(!IntermediaryVersions.world.canHarvest(s, stack))return Collections.emptyList();
+        class_2586 be = world.method_8321(p);
         class_3222 sp = player==null ? null : ((FabricPlayerConnectorV1_14)player).player;
         List<IItemConnector> result = new ArrayList<>();
         for(class_1799 drop : class_2248.method_9609(s, world, p, be, sp, stack)){

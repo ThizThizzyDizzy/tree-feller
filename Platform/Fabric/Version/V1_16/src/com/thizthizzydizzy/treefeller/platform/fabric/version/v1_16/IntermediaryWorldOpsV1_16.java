@@ -4,6 +4,7 @@ import com.thizthizzydizzy.treefeller.platform.fabric.version.v1_14.Intermediary
 import com.thizthizzydizzy.treefeller.platform.fabric.version.v1_14.IntermediaryWorldOpsV1_14;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import net.minecraft.class_1799;
 import net.minecraft.class_1928;
 import net.minecraft.class_1959;
 import net.minecraft.class_2248;
@@ -18,6 +19,9 @@ import net.minecraft.class_4545;
 import net.minecraft.class_4548;
 import net.minecraft.server.MinecraftServer;
 public class IntermediaryWorldOpsV1_16 extends IntermediaryWorldOpsV1_14{
+    @Override public boolean canHarvest(class_2680 state, class_1799 tool){
+        return !state.method_29291() || tool.method_7951(state);
+    }
     @Override public class_2248 blockOf(class_2680 state){return state.method_26204();}
     @Override public <T extends Comparable<T>> class_2680 setProperty(class_2680 state, class_2769<T> property, String value, boolean strict){
         return property.method_11900(value)

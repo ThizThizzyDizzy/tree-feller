@@ -28,6 +28,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraftforge.common.ForgeHooks;
 public class Forge17WorldConnector implements IWorldConnector{
     private static final Method CAN_SILK_HARVEST = blockMethod("canSilkHarvest", World.class, EntityPlayer.class, int.class, int.class, int.class, int.class);
     private static final Method SILK_DROP = declaredBlockMethod("func_149644_j", int.class);
@@ -103,6 +104,9 @@ public class Forge17WorldConnector implements IWorldConnector{
         Block b = block(pos);
         int m = meta(pos);
         Forge17ItemConnector item = (Forge17ItemConnector)tool;
+        ItemStack stack = item==null ? null : item.stack;
+        if(!b.func_149688_o().func_76229_l()
+                && !(stack!=null && (stack.func_150998_b(b) || ForgeHooks.canToolHarvestBlock(b, m, stack))))return result;
         boolean silk = item!=null && item.enchantment("silk_touch")>0;
         int fortune = item==null ? 0 : item.enchantment("fortune");
         EntityPlayerMP sp = player instanceof Forge17PlayerConnector ? ((Forge17PlayerConnector)player).player : null;

@@ -30,6 +30,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
+import net.minecraftforge.common.ForgeHooks;
 public class Forge194WorldConnector implements IWorldConnector{
     private static final Method CAN_SILK_HARVEST = blockMethod("canSilkHarvest", World.class, net.minecraft.util.math.BlockPos.class, IBlockState.class, EntityPlayer.class);
     private static final Method SILK_DROP = declaredBlockMethod("func_180643_i", IBlockState.class);
@@ -111,6 +112,9 @@ public class Forge194WorldConnector implements IWorldConnector{
         IBlockState state = world.func_180495_p(p);
         Block b = state.func_177230_c();
         Forge194ItemConnector item = (Forge194ItemConnector)tool;
+        ItemStack stack = item==null ? null : item.stack;
+        if(!state.func_185904_a().func_76229_l()
+                && !(stack!=null && (stack.func_150998_b(state) || ForgeHooks.canToolHarvestBlock(world, p, stack))))return result;
         boolean silk = item!=null && item.enchantment("silk_touch")>0;
         int fortune = item==null ? 0 : item.enchantment("fortune");
         EntityPlayerMP sp = player instanceof Forge194PlayerConnector ? ((Forge194PlayerConnector)player).player : null;

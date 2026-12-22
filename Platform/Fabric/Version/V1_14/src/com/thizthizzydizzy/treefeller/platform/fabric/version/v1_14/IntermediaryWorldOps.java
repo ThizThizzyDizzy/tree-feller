@@ -30,6 +30,7 @@ public interface IntermediaryWorldOps{
     boolean getDaylightCycle(class_3218 world);
     void setDaylightCycle(MinecraftServer server, class_3218 world, boolean value);
     void clearWeather(class_3218 world);
+    boolean canHarvest(class_2680 state, class_1799 tool);
     boolean isAir(class_2680 state);
     class_2248 blockOf(class_2680 state);
     <T extends Comparable<T>> class_2680 setProperty(class_2680 state, class_2769<T> property, String value, boolean strict);

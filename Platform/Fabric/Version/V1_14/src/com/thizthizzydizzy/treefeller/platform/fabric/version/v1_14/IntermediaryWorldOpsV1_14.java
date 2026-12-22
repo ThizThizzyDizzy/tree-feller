@@ -125,6 +125,9 @@ public class IntermediaryWorldOpsV1_14 implements IntermediaryWorldOps{
         world.method_8401().method_173(0);
         world.method_8401().method_142(12000);
     }
+    @Override public boolean canHarvest(class_2680 state, class_1799 tool){
+        return state.method_11620().method_15805() || tool.method_7951(state);
+    }
     @Override public boolean isAir(class_2680 state){
         String id = FabricMaterialsV1_14.name(state);
         return id.equals("minecraft:air") || id.equals("minecraft:cave_air") || id.equals("minecraft:void_air");
