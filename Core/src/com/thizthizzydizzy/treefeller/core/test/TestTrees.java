@@ -66,7 +66,8 @@ public final class TestTrees{
         boolean giant = kind==Kind.GIANT_SPRUCE||kind==Kind.GIANT_JUNGLE;
         boolean wide = giant||kind==Kind.DARK_OAK||kind==Kind.PALE_OAK;
         if(kind.wood.equals("poplar")){
-            for(int y = 2; y<=height; y++)b.disk(0, y, 0, y==height?0:y>=height-2?1:2);
+            for(int y = Math.max(1,height-5); y<=height; y++)b.disk(0, y, 0, y==height?1:y>=height-2?3:4);
+            b.log(4, Math.max(1,height-4), 0, BlockAxis.X);
         }else if(kind==Kind.SPRUCE||kind==Kind.GIANT_SPRUCE){
             for(int y = 2; y<=height; y++){
                 int radius = y==height?0:Math.min(giant?4:2, 1+(height-y)/3);
@@ -181,7 +182,8 @@ public final class TestTrees{
                 if(radius>0&&Math.abs(x)==radius&&Math.abs(z)==radius)continue;
                 long pos = BlockPos.toPos(cx+x, y, cz+z);
                 // Branches already placed by another crown must survive overlapping foliage.
-                if(!blocks.containsKey(pos))put(cx+x, y, cz+z, leaves, null);
+                String material = kind==Kind.AZALEA&&(x+z)%3==0?"flowering_azalea_leaves":leaves;
+                if(!blocks.containsKey(pos))put(cx+x, y, cz+z, material, null);
             }
         }
         Tree finish(){
